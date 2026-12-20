@@ -1,10 +1,13 @@
 import fs from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import chapters from './chapters.mjs'
+import {buildSearch} from './build-search.mjs'
 process.chdir(fileURLToPath(new URL('..',import.meta.url)))
 global.window = global
 await import('../assets/data/members.js')
 await import('../assets/data/objects.js')
+await import('../assets/data/roles.js')
+buildSearch(MC_ROLES,MC_MEMBERS,MC_OBJECTS)
 const gtmc = JSON.parse(fs.readFileSync('tools/gtmc.json','utf8'))
 const slugs=['block-update/update-concepts','block-update/continuous-updates',
   ...['leafandscaffolding','tick-timing','intra-tick-timing','scheduled-ticks','block-events','block-entities','pistons'].map(id=>'micro-timing/'+id),
@@ -49,14 +52,17 @@ for (const [i,c] of chapters.entries()){
 <title>${c.title} · MC Atlas</title>
 <meta name="description" content="${c.summary}">
 <link rel="icon" href="../assets/art/mark.svg">
+<link rel="stylesheet" href="../assets/tables.css">
 <link rel="stylesheet" href="../assets/theme.css">
+<script defer src="../assets/shell.js"></script>
+<script defer src="../assets/site.js"></script>
 </head>
 <body data-page="mechanisms" data-base="../">
 <main class="wrap reading">
   <nav class="crumbs"><a href="../mechanisms.html">机制研究</a> / ${c.group} / ${c.tag}</nav>
   <div class="reader">
     <article>
-      <header class="chapter-hero" style="--picture:url(../assets/art/${c.art}.webp)">
+      <header class="chapter-hero" style="--full:url(../assets/art/${c.art}.webp);--preview:url(../assets/art/preview/${c.art}.webp)">
         <div class="kicker">JAVA 26.3 &nbsp; / &nbsp; ${c.tag}</div><h1>${c.title}</h1>
       </header>
       <p class="intro">${c.summary}</p>
@@ -84,8 +90,6 @@ for (const [i,c] of chapters.entries()){
     </aside>
   </div>
 </main>
-<script src="../assets/shell.js"></script>
-<script src="../assets/site.js"></script>
 </body>
 </html>`)
 }

@@ -10,7 +10,7 @@
     const group=filter.textContent;
     buttons.forEach(b=>b.classList.toggle('on',b===filter));
     const matches=MC_CHAPTERS.filter(c=>(group==='全部'||group===c.group||group==='含实测'&&c.trial)&&MC.topicSearch(c,q));
-    document.getElementById('chapters').innerHTML=MC.cards(matches);
+    MC.renderCards(document.getElementById('chapters'),matches);
     [...sources.children].forEach(a=>a.hidden=!a.textContent.toLowerCase().includes(q));
     document.getElementById('gtmc').hidden=![...sources.children].some(a=>!a.hidden);
   }

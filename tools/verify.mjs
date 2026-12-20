@@ -45,6 +45,44 @@ for(const r of MC_ROLES){
 }
 assert.equal(methods,MC_META.stats.methods)
 assert.equal(fields,MC_META.stats.fields)
+// Cross-check the static lookup, hints and detail shards against the original data.
+global.MC={}
+await import('../assets/search.js')
+await import('../assets/data/lookup.js')
+await import('../assets/data/symbols.js')
+const types=MC.search.getTypes()
+assert.equal(types.length,MC_ROLES.length)
+for(const [kind,entries] of Object.entries(MC_OBJECTS)){
+  for(const {ix,id} of entries) assert.deepEqual(MC_LOOKUP.registry[ix],[kind,id])
+}
+for(const r of types){
+  const size=MC_LOOKUP.chunkSize
+  const page=Math.floor(r.i/size)
+  if(r.i%size===0)await import('../assets/data/detail/'+page+'.js')
+  const original=MC_ROLES[r.i]
+  const members=MC_MEMBERS[r.f]||[]
+  const {f,pk,role,layer,n,k,p,l,ext,ifc,regs}=original
+  assert.deepEqual([r.f,r.pk,r.role,r.layer,r.n,r.regs],[f,pk,role,layer,n,regs?.map(g=>g.ix)])
+  assert.equal(r.methods,members.filter(m=>m[2]==='m'||m[2]==='c').length)
+  const detail=MC_DETAILS[page][r.i%size]
+  assert.deepEqual([detail.k,detail.p,detail.l,detail.ext,detail.ifc,detail.regs,detail.members],[k,p,l,ext,ifc,regs,members])
+  assert.equal(MC_SYMBOLS[r.i],members.map(([name,line,kind])=>name+':'+kind+line).join(' '))
+}
+for(const [q,scope] of [['pistonbaseblock.checkifextend','methods'],['getdamageafterabsorb()',''],['tick','fields']]){
+  const actual=[],expected=[]
+  for(const r of types){
+    for(const hit of MC.search.hits(r,q,scope,2)) actual.push([r.f,...hit])
+    const entries=(MC_MEMBERS[r.f]||[]).filter(([name,,k])=>{
+      const method=k==='m'||k==='c'
+      if(scope && method!==(scope==='methods')) return false
+      const key=q.includes('.') ? r.f+'.'+name : name
+      return key.toLowerCase().includes(q.replace(/\(\)$/,''))
+    })
+    for(const m of entries.slice(0,2))expected.push([r.f,...m.slice(0,3)])
+  }
+  assert(expected.length>0)
+  assert.deepEqual(actual,expected)
+}
 assert.equal(MC_CHAPTERS.length,chapters.length)
 let links=0
 const pages=['index','classes','objects','mechanisms','tests','method',...chapters.map(c=>'mechanisms/'+c.id)]
@@ -64,6 +102,7 @@ for(const name of pages){
 }
 for(const c of MC_CHAPTERS){
   assert(fs.existsSync('assets/art/'+c.art+'.webp'))
+  assert(fs.existsSync('assets/art/preview/'+c.art+'.webp'))
   if(c.trial && c.trial!=='legacy')assert(MC_TRIALS[c.trial])
 }
 console.log(`${pages.length} pages, ${links} member links, ${methods+fields} symbols, ${Object.keys(MC_TRIALS).length-1} trial groups OK`)

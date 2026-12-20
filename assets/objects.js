@@ -74,12 +74,13 @@
     DEFS[k].cols.splice(1, 0, { k: 'name', t: '名称', val: function (o) { return MC.nameOf(o); } });
   });
 
+  const pageSize = matchMedia('(max-width:850px)').matches ? 24 : 180;
   const state = {
     kind: MC.param('kind') || 'blocks',
     q: (MC.param('q') || '').toLowerCase(),
     sort: MC.param('sort') || '',
     dir: MC.param('dir') === 'desc' ? -1 : 1,
-    limit: 180,
+    limit: pageSize,
     selected: MC.param('id') || ''
   };
   if (!Object.hasOwn(DEFS,state.kind)) state.kind = 'blocks';
@@ -126,7 +127,7 @@
         state.kind = b.getAttribute('data-kind');
         state.sort = '';
         state.dir = 1;
-        state.limit = 180;
+        state.limit = pageSize;
         state.selected = '';
         MC.setParams({ kind: state.kind, sort: '', dir: '', id: '' });
         render();
@@ -169,12 +170,15 @@
       }).join('');
       return '<tr tabindex="0" data-id="' + MC.esc(o.id) + '" class="' + (state.selected === o.id ? 'sel' : '') + '">' + cells + '</tr>';
     }).join('');
-    tbody.querySelectorAll('tr[data-id]').forEach(function (tr) {
-      tr.addEventListener('click', function () { select(tr.getAttribute('data-id')); });
-    });
+
     moreBtn.style.display = arr.length > state.limit ? '' : 'none';
     countLine.innerHTML = '<span>匹配 ' + MC.fmt(arr.length) + ' / ' + MC.fmt((objects[state.kind] || []).length) + '</span><span>已显示 ' + MC.fmt(shown.length) + '</span>';
   }
+
+  tbody.addEventListener('click',e=>{
+    const row=e.target.closest('tr[data-id]');
+    if (row) select(row.dataset.id);
+  });
 
   function findObj(kind, id) {
     return (objects[kind] || []).find(function (o) { return o.id === id; });
@@ -250,14 +254,14 @@
 
   search.addEventListener('input', MC.debounce(function () {
     state.q = search.value.trim().toLowerCase();
-    state.limit = 180;
+    state.limit = pageSize;
     MC.setParams({ q: state.q, id: '' });
     renderTable();
   }, 100));
   MC.searchShortcut(search);
 
   moreBtn.addEventListener('click', function () {
-    state.limit += 200;
+    state.limit += pageSize;
     renderTable();
   });
 

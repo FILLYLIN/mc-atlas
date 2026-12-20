@@ -8,9 +8,8 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   };
-  M.fmt = function (n) {
-    return Number(n || 0).toLocaleString('en-US');
-  };
+  const numbers = new Intl.NumberFormat('en-US');
+  M.fmt = n => numbers.format(Number(n || 0));
   M.param = function (k) {
     return new URLSearchParams(location.search).get(k) || '';
   };

@@ -6,7 +6,15 @@
 <title>注册对象 · MC Atlas</title>
 <meta name="description" content="注册对象">
 <link rel="icon" href="assets/art/mark.svg">
+<link rel="stylesheet" href="assets/tables.css">
 <link rel="stylesheet" href="assets/theme.css">
+<script defer src="assets/shell.js"></script>
+<script defer src="assets/data/meta.js"></script>
+<script defer src="assets/data/mechanisms.js"></script>
+<script defer src="assets/data/lang/zh_cn.js"></script>
+<script defer src="assets/data/objects.js"></script>
+<script defer src="assets/site.js"></script>
+<script defer src="assets/objects.js"></script>
 </head>
 <body data-page="objects">
 <main class="wrap wide">
@@ -24,14 +32,14 @@
     <label class="lang-select"><span>名称语言</span><select id="langSelect" aria-label="名称语言"></select></label>
     <span class="hint" style="margin-left:auto">点表头可排序</span>
   </div>
-  <div class="count-line" id="objCount"></div>
+  <div class="count-line" id="objCount" role="status">正在加载注册对象…</div>
   <div class="table-wrap">
     <table>
       <thead id="objHead"></thead>
       <tbody id="objRows"></tbody>
     </table>
   </div>
-  <div class="load-more"><button class="btn" id="objMore">显示更多</button></div>
+  <div class="load-more"><button class="btn" id="objMore" style="display:none">显示更多</button></div>
 </main>
 <div class="drawer" id="drawer">
   <div class="scrim" data-close></div>
@@ -40,12 +48,5 @@
     <div id="drawerBody"></div>
   </aside>
 </div>
-<script src="assets/shell.js"></script>
-<script src="assets/data/meta.js"></script>
-<script src="assets/data/mechanisms.js"></script>
-<script src="assets/data/lang/zh_cn.js"></script>
-<script src="assets/data/objects.js"></script>
-<script src="assets/site.js"></script>
-<script src="assets/objects.js"></script>
 </body>
 </html>

@@ -6,7 +6,16 @@
 <title>源码检索 · MC Atlas</title>
 <meta name="description" content="源码检索">
 <link rel="icon" href="assets/art/mark.svg">
+<link rel="stylesheet" href="assets/tables.css">
 <link rel="stylesheet" href="assets/theme.css">
+<script defer src="assets/shell.js"></script>
+<script defer src="assets/data/meta.js"></script>
+<script defer src="assets/data/mechanisms.js"></script>
+<script defer src="assets/data/lang/zh_cn.js"></script>
+<script defer src="assets/data/lookup.js"></script>
+<script defer src="assets/site.js"></script>
+<script defer src="assets/search.js"></script>
+<script defer src="assets/classes.js"></script>
 </head>
 <body data-page="classes">
 <main class="wrap wide">
@@ -29,17 +38,17 @@
           <button data-layer="data">数据</button>
         </div>
         <select id="scope" aria-label="检索范围"><option value="">全部符号</option><option value="classes">仅类型</option><option value="methods">方法与构造器</option><option value="fields">字段与常量</option></select>
-        <select class="role-select" id="roleSelect" aria-label="按角色筛选"></select>
+        <select class="role-select" id="roleSelect" aria-label="按角色筛选"><option value="">全部角色</option></select>
         <label class="switch"><input type="checkbox" id="onlyReg"><span class="track"></span>只看有注册对象</label>
       </div>
-      <div class="count-line" id="countLine"></div>
+      <div class="count-line" id="countLine" role="status">正在加载类型目录…</div>
       <div class="table-wrap">
         <table>
           <thead><tr><th>类</th><th>角色</th><th class="num">对象</th><th class="num">成员</th></tr></thead>
           <tbody id="classRows"></tbody>
         </table>
       </div>
-      <div class="load-more"><button class="btn" id="moreBtn">显示更多</button></div>
+      <div class="load-more"><button class="btn" id="moreBtn" style="display:none">显示更多</button></div>
     </section>
   </div>
 </main>
@@ -50,13 +59,5 @@
     <div id="drawerBody"></div>
   </aside>
 </div>
-<script src="assets/shell.js"></script>
-<script src="assets/data/meta.js"></script>
-<script src="assets/data/mechanisms.js"></script>
-<script src="assets/data/lang/zh_cn.js"></script>
-<script src="assets/data/roles.js"></script>
-<script src="assets/data/members.js"></script>
-<script src="assets/site.js"></script>
-<script src="assets/classes.js"></script>
 </body>
 </html>

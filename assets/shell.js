@@ -20,17 +20,32 @@
       <a class="gtmc" target="_blank" rel="noopener" href="https://www.techmc.wiki/zh">GTMC ↗</a>
       <button class="icon-btn" id="themeBtn" aria-label="切换明暗主题" title="切换明暗主题"><span class="sun">${icon(paths.sun)}</span><span class="moon">${icon(paths.moon)}</span></button>
       <a class="icon-btn" href="https://github.com/FILLYLIN/mc-atlas" target="_blank" rel="noopener" aria-label="GitHub 仓库">${icon(paths.github,21)}</a>
-      <button class="icon-btn menu" aria-label="导航菜单" aria-controls="nav" aria-expanded="false">${icon(paths.menu)}</button>
+      <button type="button" class="icon-btn menu" aria-label="导航菜单" aria-controls="nav" aria-expanded="false">${icon(paths.menu)}${icon(paths.close)}</button>
     </div></div></header>`);
   const menu = document.querySelector('.menu');
+  const nav = document.getElementById('nav');
+  const isOpen = () => nav.classList.contains('open');
   function toggle(show) {
     menu.setAttribute('aria-expanded',show);
-    menu.innerHTML=icon(show?paths.close:paths.menu);
-    document.getElementById('nav').classList.toggle('open',show);
+    nav.classList.toggle('open',show);
   }
-  menu.onclick=()=>toggle(menu.getAttribute('aria-expanded')!=='true');
-  document.addEventListener('click',e=>{if(!e.target.closest('.topbar'))toggle(false)});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape')toggle(false)});
+  // Keep the tap target attached while the click bubbles from the icon.
+  menu.addEventListener('click',()=>toggle(!isOpen()));
+  function closeOutside(e) {
+    if (isOpen() && !menu.contains(e.target) && !nav.contains(e.target)) toggle(false);
+  }
+  document.addEventListener('pointerdown',closeOutside);
+  document.addEventListener('click',closeOutside);
+  nav.addEventListener('click',e=>{
+    if (isOpen() && e.target.closest('a')) toggle(false);
+  });
+  document.addEventListener('keydown',e=>{
+    if (e.key==='Escape' && isOpen()) {
+      toggle(false);
+      menu.focus();
+    }
+  });
+  matchMedia('(max-width:850px)').addEventListener('change',()=>toggle(false));
   document.body.insertAdjacentHTML('beforeend',`<footer><div class="wrap"><span>MC Atlas &nbsp; / &nbsp; Minecraft Java 26.3</span><div><a href="${base}method.html">数据与方法</a><a href="${base}method.html#credits">实拍来源</a><a href="https://www.techmc.wiki/zh" target="_blank" rel="noopener">techmc.wiki ↗</a></div></div></footer>`);
   document.querySelectorAll('[data-icon],.search .ico').forEach(el=>el.innerHTML=icon(paths[el.dataset.icon||'search']));
 })();

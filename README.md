@@ -10,7 +10,7 @@
 
 ## 维护
 
-运行工具使用 Node.js 22 或更高版本，无需安装 npm 依赖。编辑 `tools/chapters.mjs` 和 `tools/gtmc.json` 后运行以下命令。生成器按类名和方法解析行号，重建机制章节、目录与参考文献，保留手写的入口页面。
+基础构建和校验使用 Node.js 22 或更高版本，无需安装 npm 依赖。编辑 `tools/chapters.mjs` 和 `tools/gtmc.json` 后运行以下命令。生成器按类名和方法解析行号，重建机制章节、目录与参考文献，保留手写的入口页面。
 
 ```sh
 node tools/build.mjs
@@ -24,6 +24,16 @@ node tools/verify-controls.mjs
 node tools/index-members.mjs <mc-code-workspace>
 node tools/build.mjs
 ```
+
+构建时会从 `assets/data/` 下的 `roles.js`、`members.js` 和 `objects.js` 生成类型目录 `lookup.js`、成员提示 `symbols.js` 及按类型分组的 `detail/` 文件。更新源数据时请一起构建、校验和发布这些文件。首页在输入查询后才请求目录，源码页在检索 Java 成员时加载名称与行号，打开抽屉时只读取对应的一组完整签名。
+
+## 手机端验证
+
+可选工具 `node tools/verify-mobile.cjs` 使用 `playwright-core` 和已安装的 Edge。设置 `BROWSER_CHANNEL=chrome` 可以改用 Chrome。脚本仅在本机回环地址临时提供静态文件，关闭缓存，以 390×844 触屏、120 ms 延迟、1.6 Mbps 下行和 4 倍 CPU 降速测试四个入口页，随后在多种窗口尺寸下验证导航、检索、分批加载和离线访问。
+
+- `--repeat` 重复三轮性能采样，`--touch-only` 仅运行交互测试。输出的 `gzipKB` 按资源编码后正文大小统计，包含已下载的邻近图片。时间单位为毫秒。
+- `--measure` 只采集性能和菜单点击结果，可配合环境变量 `ATLAS_PREVIEW_ROOT` 对比另一份静态站点目录。
+- 更新游戏截图后，使用安装了 `sharp` 的环境运行 `node tools/previews.cjs`，连同原图一起发布 `assets/art/preview/`。日常阅读与搜索不依赖这两个工具包。
 
 ## 复现实验
 
