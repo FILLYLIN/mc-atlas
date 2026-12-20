@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>水为什么只能流七格？ · MC Atlas</title>
+<meta name="description" content="一格水源的量是 8。平地上每向外传一格就减 1，剩余量归零时，这一格保持干燥。">
+<link rel="icon" href="../assets/art/mark.svg">
+<link rel="stylesheet" href="../assets/theme.css">
+</head>
+<body data-page="mechanisms" data-base="../">
+<main class="wrap reading">
+  <nav class="crumbs"><a href="../mechanisms.html">机制研究</a> / 世界 / 流体模拟</nav>
+  <div class="reader">
+    <article>
+      <header class="chapter-hero" style="--picture:url(../assets/art/water.webp)">
+        <div class="kicker">JAVA 26.3 &nbsp; / &nbsp; 流体模拟</div><h1>水为什么只能流七格？</h1>
+      </header>
+      <p class="intro">一格水源的量是 8。平地上每向外传一格就减 1，剩余量归零时，这一格保持干燥。</p>
+      <section class="observations"><h2>平底槽实测与内部量推导</h2>
+        <div class="table-wrap"><table><thead><tr><th>与水源相距</th><th>0</th><th>4</th><th>7</th><th>8</th></tr></thead>
+        <tbody><tr><td>第 40 刻实测</td><td>level=0</td><td>level=4</td><td>level=7</td><td>空气</td></tr><tr><td>内部量推导</td><td>8</td><td>4</td><td>1</td><td>0</td></tr></tbody></table></div>
+        <div class="links"><a href="../tests.html#record-water">实验命令与读数 →</a>
+        <a href="../tests.html#water">调整参数 →</a>
+        <a href="../objects.html?kind=blocks&amp;id=minecraft:water">water ↗</a></div>
+      </section>
+      <h2>源码追踪</h2>
+      <section class="trace" id="s0"><h3>先判断能否向下流</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.material.FlowingFluid&amp;line=116">FlowingFluid.spread <span>L116 ↗</span></a>
+        <p>水流先尝试进入下方方块。下方封闭、四周没有墙、地面没有缺口时，才容易观察到对称的水平扩散。把实验放在一条有侧墙的平底槽里，可以消除侧向来水。</p></section>
+      <section class="trace" id="s1"><h3>比较四个水平邻居</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.material.FlowingFluid&amp;line=159">FlowingFluid.getNewLiquid <span>L159 ↗</span></a>
+        <p>每个目标格独立计算。程序从能穿过公共面的同种流体中选出最大量，再扣除衰减。两股量为 3 的普通水流在一格相遇，结果是 2，水量不会相加。</p></section>
+      <section class="trace" id="s2"><h3>区分衰减和寻路</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.material.WaterFluid&amp;line=106">WaterFluid.getDropOff <span>L106 ↗</span></a>
+        <p>水的水平衰减为 1。另一个参数 getSlopeFindDistance 返回 4，供 getSpread 选择更靠近落差的方向。挖一个坑会改变水往哪边流，不能用寻路参数预测平地终点。</p></section>
+      <section class="trace" id="s3"><h3>处理垂直落差</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.material.FlowingFluid&amp;line=366">FlowingFluid.getSpread <span>L366 ↗</span></a>
+        <p>上方有连通的同种流体时，目标格可得到量为 8 的下落水。下层平台能重新向外扩散，沿楼梯数过的总距离可以超过七格。</p></section>
+      <section class="verify" id="verify"><h2>对照与复现</h2><p>在平底槽两端各放一格水源，中间仅隔一格。允许水源转换且中格下方是实心方块时，两侧水源会让中格变成新水源。再把中格下方挖空，排除下方也有水源的情形，观察这个分支为何失效。</p></section>
+
+      <a class="next" href="portal.html">下一篇 &nbsp; 下界传送门如何配对？ →</a>
+    </article>
+    <aside class="outline"><strong>本篇目录</strong>
+      <a href="#s0">01　先判断能否向下流</a><a href="#s1">02　比较四个水平邻居</a><a href="#s2">03　区分衰减和寻路</a><a href="#s3">04　处理垂直落差</a>
+      <a href="#verify">对照与复现</a>
+      <strong>同类研究</strong>
+      <a href="../mechanisms/portal.html">维度传送</a><a href="../mechanisms/end-platform.html">末地平台</a><a href="../mechanisms/block-entity.html">方块实体</a>
+      <a href="../mechanisms.html">全部机制 →</a>
+    </aside>
+  </div>
+</main>
+<script src="../assets/shell.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

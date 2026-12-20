@@ -1,60 +1,53 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>方块更新 · 机制 · mc·atlas</title>
-<meta name="description" content="Minecraft 26.3 机制章节：方块更新">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>红石灯为什么亮得快、灭得慢？ · MC Atlas</title>
+<meta name="description" content="红石灯收到供电立即点亮，断电后延迟 4 个游戏刻再检查信号。第 3 刻恢复供电就能阻止熄灭。">
+<link rel="icon" href="../assets/art/mark.svg">
 <link rel="stylesheet" href="../assets/theme.css">
 </head>
-<body data-page="mechanisms">
-<header class="topbar">
-  <a class="brand" href="../index.html"><span class="brand-mark">◆</span><span>mc·atlas<small>Minecraft 26.3</small></span></a>
-  <nav class="nav">
-    <a data-page="home" href="../index.html">首页</a>
-    <a data-page="classes" href="../classes.html">类作用</a>
-    <a data-page="mechanisms" href="../mechanisms.html">机制</a>
-    <a data-page="objects" href="../objects.html">注册对象</a>
-    <a data-page="tests" href="../tests.html">游戏实验</a>
-    <a data-page="method" href="../method.html">方法</a>
-  </nav>
-  <div class="top-actions">
-    <button class="icon-btn" id="themeBtn" aria-label="切换主题">◐</button>
+<body data-page="mechanisms" data-base="../">
+<main class="wrap reading">
+  <nav class="crumbs"><a href="../mechanisms.html">机制研究</a> / 红石 / 方块更新</nav>
+  <div class="reader">
+    <article>
+      <header class="chapter-hero" style="--picture:url(../assets/art/timing.webp)">
+        <div class="kicker">JAVA 26.3 &nbsp; / &nbsp; 方块更新</div><h1>红石灯为什么亮得快、灭得慢？</h1>
+      </header>
+      <p class="intro">红石灯收到供电立即点亮，断电后延迟 4 个游戏刻再检查信号。第 3 刻恢复供电就能阻止熄灭。</p>
+      <section class="observations"><h2>服务器读数</h2>
+        <div class="table-wrap"><table><thead><tr><th>失电后的游戏刻</th><th>0</th><th>3</th><th>4</th></tr></thead>
+        <tbody><tr><td>持续失电</td><td>亮</td><td>亮</td><td>灭</td></tr><tr><td>第 3 刻恢复供电</td><td>亮</td><td>复电</td><td>亮</td></tr></tbody></table></div>
+        <div class="links"><a href="../tests.html#record-lamp">实验命令与读数 →</a>
+        <a href="../tests.html#pulse">调整参数 →</a>
+        <a href="../objects.html?kind=blocks&amp;id=minecraft:redstone_lamp">redstone_lamp ↗</a></div>
+      </section>
+      <h2>源码追踪</h2>
+      <section class="trace" id="s0"><h3>写方块时选择传播方式</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.Level&amp;line=215">Level.setBlock <span>L215 ↗</span></a>
+        <p>状态成功写回后，标志的 1 位控制邻居通知，2 位参与客户端同步。只要没有设置 16 位且更新深度仍有余量，还会处理邻接形状。于是 flags=2 也可能触发形状计算。</p></section>
+      <section class="trace" id="s1"><h3>收到通知后再读电源</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.block.RedstoneLampBlock&amp;line=28">RedstoneLampBlock.neighborChanged <span>L28 ↗</span></a>
+        <p>灯读取当前位置的 hasNeighborSignal，和自己的 LIT 比较。未亮且有信号时立即翻转 LIT，写入标志为 2。已亮且失电时保持原状态，只安排一次 4 游戏刻后的计划刻。</p></section>
+      <section class="trace" id="s2"><h3>到期任务可以什么都不做</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.block.RedstoneLampBlock&amp;line=44">RedstoneLampBlock.tick <span>L44 ↗</span></a>
+        <p>回调重新检查 LIT 和供电。实验组在第 3 刻恢复电源，回调看到有电就退出。对照组始终失电，在第 4 刻熄灭。两组初始灯态相同，差异发生在第二次读信号时。</p></section>
+      <section class="verify" id="verify"><h2>对照与复现</h2><p>先放一盏无电的灯，再在上方放置红石块。用 tick freeze 暂停世界后撤掉电源，分两次推进 3 刻和 1 刻。每次通过 execute if block 查询 lit，避免把客户端亮度变化当作服务端状态。</p></section>
+      <h2>延伸阅读</h2><div class="references"><a href="https://www.techmc.wiki/zh/articles/block-update/update-concepts" target="_blank" rel="noopener">GTMC · 更新的概念与不同类型的更新 ↗</a><a href="https://www.techmc.wiki/zh/articles/block-update/continuous-updates" target="_blank" rel="noopener">GTMC · 连续的方块更新及其分析方法 ↗</a><a href="https://minecraft.wiki/w/Redstone_Lamp" target="_blank" rel="noopener">红石灯时序 ↗</a></div>
+      <a class="next" href="scheduled-tick.html">下一篇 &nbsp; 中继器会吞掉一个短脉冲吗？ →</a>
+    </article>
+    <aside class="outline"><strong>本篇目录</strong>
+      <a href="#s0">01　写方块时选择传播方式</a><a href="#s1">02　收到通知后再读电源</a><a href="#s2">03　到期任务可以什么都不做</a>
+      <a href="#verify">对照与复现</a>
+      <strong>同类研究</strong>
+      <a href="../mechanisms/scheduled-tick.html">计划刻</a><a href="../mechanisms/micro-timing.html">刻内时序</a><a href="../mechanisms/piston.html">活塞运动</a><a href="../mechanisms/instant-components.html">瞬时元件</a><a href="../mechanisms/tnt.html">TNT 复制</a><a href="../mechanisms/rail.html">铁轨转向</a>
+      <a href="../mechanisms.html">全部机制 →</a>
+    </aside>
   </div>
-</header>
-<canvas id="atlas-backdrop" aria-hidden="true"></canvas>
-<main class="wrap">
-  <nav class="crumbs"><a href="../mechanisms.html">机制</a><span>/</span><b>方块更新</b></nav>
-  <header class="page-head rise">
-    <p class="eyebrow">机制章节 · 4 步</p>
-    <h1>方块更新</h1>
-  </header>
-  
-  <section class="section"><div class="card">
-    <p class="eyebrow">问题</p>
-    <h2 class="ch-q">一次 setBlock 如何让周围的红石元件都动起来？</h2>
-    <p class="ch-sum">写方块状态只是第一步；flag 决定是否向六向邻居广播更新。邻居方块在 neighborChanged / updateShape 中响应，并把后续动作交给计划刻或方块事件。</p>
-  </div></section>
-  <section class="section"><div class="card">
-    <p class="eyebrow">过程</p>
-    <ol class="ch-chain"><li><b>写状态</b><span>Level.setBlock 带 UPDATE_NEIGHBORS 等 flag 写入区块</span></li><li><b>找邻居</b><span>ServerLevel.updateNeighborsAt → NeighborUpdater 按西东下上北南遍历</span></li><li><b>响应</b><span>邻居的 neighborChanged / updateShape 重新计算状态</span></li><li><b>排队</b><span>红石元件把后续动作 scheduleTick 或 blockEvent</span></li></ol>
-  </div></section>
-  <section class="section"><div class="card">
-    <p class="eyebrow">代码位置</p>
-    <table class="ch-table"><thead><tr><th>类型 / 方法</th><th>行</th><th>说明</th></tr></thead><tbody><tr><td><a href="../classes.html?q=Level">Level</a>.<span class="mono">setBlock</span></td><td class="num">:216</td><td>写状态；flag=1 触发邻居更新</td></tr><tr><td><a href="../classes.html?q=ServerLevel">ServerLevel</a>.<span class="mono">updateNeighborsAt</span></td><td class="num">:1170</td><td>交给 NeighborUpdater 广播</td></tr><tr><td><a href="../classes.html?q=NeighborUpdater">NeighborUpdater</a>.<span class="mono">updateNeighborsAtExceptFromFacing</span></td><td class="num">:26</td><td>西东下上北南的邻接顺序</td></tr><tr><td><a href="../classes.html?q=Block">Block</a>.<span class="mono">UPDATE_NEIGHBORS</span></td><td class="num">:90</td><td>更新 flag 的 bit0</td></tr></tbody></table>
-    <p class="hint">行号按 26.3 源码核对，点类型名可跳到类作用页检索。</p>
-  </div></section>
-  <section class="section"><div class="card">
-    <p class="eyebrow">相关文章</p>
-    <ul class="ch-arts"><li><a href="https://github.com/techmc-wiki/Articles/blob/main/BlockUpdate/%E6%9B%B4%E6%96%B0%E7%9A%84%E6%A6%82%E5%BF%B5%E4%B8%8E%E4%B8%8D%E5%90%8C%E7%B1%BB%E5%9E%8B%E7%9A%84%E6%9B%B4%E6%96%B0.zh.md" target="_blank" rel="noopener">更新的概念与不同类型的更新</a><span>NC/PP/比较器更新、方块自检与 flag 行为</span></li><li><a href="https://github.com/techmc-wiki/Articles/blob/main/BlockUpdate/%E8%BF%9E%E7%BB%AD%E7%9A%84%E6%96%B9%E5%9D%97%E6%9B%B4%E6%96%B0%E5%8F%8A%E5%85%B6%E5%88%86%E6%9E%90%E6%96%B9%E6%B3%95.zh.md" target="_blank" rel="noopener">连续的方块更新及其分析方法</a><span>更新链的顺序、重复更新与分析方法</span></li><li><a href="https://github.com/techmc-wiki/Articles/blob/main/MicroTiming/%E6%A0%91%E7%94%B5%E4%B8%8E%E8%84%9A%E7%94%B5.zh.md" target="_blank" rel="noopener">树电与脚电</a><span>树叶/脚手架作为导体时的瞬时更新行为</span></li></ul>
-  </div></section>
 </main>
-<footer>
-  <div class="wrap row">
-    <span>mc·atlas · 本地生成于 2026/12/15 12:57:56 · 数据 26.3</span>
-    <span><a href="../../README.md">README</a> · <a href="../../notes/类作用解析.md">分析笔记</a> · <a href="../../index/26.3/browse.html">符号浏览器</a></span>
-  </div>
-</footer>
-<script src="../assets/backdrop.js"></script>
+<script src="../assets/shell.js"></script>
+<script src="../assets/site.js"></script>
 </body>
 </html>

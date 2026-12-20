@@ -1,60 +1,56 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>方块实体 · 机制 · mc·atlas</title>
-<meta name="description" content="Minecraft 26.3 机制章节：方块实体">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>熔炉停火后，进度为什么会倒退？ · MC Atlas</title>
+<meta name="description" content="燃料时间、烧炼进度和方块亮灭分别更新。燃料耗尽时进度可能逐刻倒退，输出槽堵塞则会直接清零。">
+<link rel="icon" href="../assets/art/mark.svg">
 <link rel="stylesheet" href="../assets/theme.css">
 </head>
-<body data-page="mechanisms">
-<header class="topbar">
-  <a class="brand" href="../index.html"><span class="brand-mark">◆</span><span>mc·atlas<small>Minecraft 26.3</small></span></a>
-  <nav class="nav">
-    <a data-page="home" href="../index.html">首页</a>
-    <a data-page="classes" href="../classes.html">类作用</a>
-    <a data-page="mechanisms" href="../mechanisms.html">机制</a>
-    <a data-page="objects" href="../objects.html">注册对象</a>
-    <a data-page="tests" href="../tests.html">游戏实验</a>
-    <a data-page="method" href="../method.html">方法</a>
-  </nav>
-  <div class="top-actions">
-    <button class="icon-btn" id="themeBtn" aria-label="切换主题">◐</button>
+<body data-page="mechanisms" data-base="../">
+<main class="wrap reading">
+  <nav class="crumbs"><a href="../mechanisms.html">机制研究</a> / 世界 / 方块实体</nav>
+  <div class="reader">
+    <article>
+      <header class="chapter-hero" style="--picture:url(../assets/art/machines.webp)">
+        <div class="kicker">JAVA 26.3 &nbsp; / &nbsp; 方块实体</div><h1>熔炉停火后，进度为什么会倒退？</h1>
+      </header>
+      <p class="intro">燃料时间、烧炼进度和方块亮灭分别更新。燃料耗尽时进度可能逐刻倒退，输出槽堵塞则会直接清零。</p>
+      <section class="observations"><h2>服务器读数</h2>
+        <div class="table-wrap"><table><thead><tr><th>从进度 41 开始</th><th>第 1 刻</th><th>第 2 刻</th><th>第 3 刻</th></tr></thead>
+        <tbody><tr><td>无余火、空燃料槽</td><td>39</td><td>37</td><td>35</td></tr><tr><td>有余火、输出已满</td><td>0</td><td>0</td><td>0</td></tr><tr><td>正常烧炼，未到终点</td><td>42</td><td>43</td><td>44</td></tr></tbody></table></div>
+        <div class="links"><a href="../tests.html#record-furnace">实验命令与读数 →</a>
+
+        <a href="../objects.html?kind=blocks&amp;id=minecraft:furnace">furnace ↗</a></div>
+      </section>
+      <h2>源码追踪</h2>
+      <section class="trace" id="s0"><h3>先确认熔炉能收到刻</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.Level&amp;line=527">Level.tickBlockEntities <span>L527 ↗</span></a>
+        <p>区块通过 LevelChunk.createTicker 绑定更新器。每轮先移除失效项，再检查刻速管理器和方块所在位置是否允许执行。持久化数据存在，并不保证这个区块此刻在运转。</p></section>
+      <section class="trace" id="s1"><h3>先扣燃烧时间</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity&amp;line=149">AbstractFurnaceBlockEntity.serverTick <span>L149 ↗</span></a>
+        <p>若还有余火，先扣掉 1。之后才检查原料、燃料、配方与输出槽。火仍燃烧且配方可执行时进度加 1，达到总耗时才消耗原料、生成结果并记录配方。</p></section>
+      <section class="trace" id="s2"><h3>检查输出槽的约束</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity&amp;line=243">AbstractFurnaceBlockEntity.canBurn <span>L243 ↗</span></a>
+        <p>配方有结果但无法放入输出槽时，进度会被置为 0。若火已经熄灭、没有可接续的燃料且进度为正，则每刻减 2，并把结果限制在 0 和总耗时之间。</p></section>
+      <section class="trace" id="s3"><h3>换燃料时保留完成比例</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity&amp;line=281">AbstractFurnaceBlockEntity.getTotalCookTime <span>L281 ↗</span></a>
+        <p>点燃新燃料时会读取燃料速度倍率。若原总时间为正且尚未完成，先算旧进度占比，重新计算总时间，再向上取整还原进度。</p></section>
+      <section class="verify" id="verify"><h2>对照与复现</h2><p>固定原料和烧炼总时长，分别在无燃料、有余火但输出槽满、有余火且可输出三种条件下记录进度。观察前先读取剩余燃料时间，单看熔炉表面的火焰容易混淆分支。</p></section>
+      <h2>延伸阅读</h2><div class="references"><a href="https://www.techmc.wiki/zh/articles/micro-timing/block-entities" target="_blank" rel="noopener">GTMC · 方块实体 ↗</a></div>
+      <a class="next" href="entity-motion.html">下一篇 &nbsp; 两只活塞能把实体推多远？ →</a>
+    </article>
+    <aside class="outline"><strong>本篇目录</strong>
+      <a href="#s0">01　先确认熔炉能收到刻</a><a href="#s1">02　先扣燃烧时间</a><a href="#s2">03　检查输出槽的约束</a><a href="#s3">04　换燃料时保留完成比例</a>
+      <a href="#verify">对照与复现</a>
+      <strong>同类研究</strong>
+      <a href="../mechanisms/water.html">流体模拟</a><a href="../mechanisms/portal.html">维度传送</a><a href="../mechanisms/end-platform.html">末地平台</a>
+      <a href="../mechanisms.html">全部机制 →</a>
+    </aside>
   </div>
-</header>
-<canvas id="atlas-backdrop" aria-hidden="true"></canvas>
-<main class="wrap">
-  <nav class="crumbs"><a href="../mechanisms.html">机制</a><span>/</span><b>方块实体</b></nav>
-  <header class="page-head rise">
-    <p class="eyebrow">机制章节 · 4 步</p>
-    <h1>方块实体</h1>
-  </header>
-  
-  <section class="section"><div class="card">
-    <p class="eyebrow">问题</p>
-    <h2 class="ch-q">箱子、熔炉为什么能保存数据，还能每 tick 工作？</h2>
-    <p class="ch-sum">方块实体把数据挂在 BlockEntity 上，由 LevelChunk 注册 ticker，在每 tick 的方块实体阶段执行；它不在 BlockState 里，因此更新与保存走另一条链。</p>
-  </div></section>
-  <section class="section"><div class="card">
-    <p class="eyebrow">过程</p>
-    <ol class="ch-chain"><li><b>注册</b><span>LevelChunk 为方块实体创建 TickingBlockEntity</span></li><li><b>阶段</b><span>ServerLevel.tick 末尾 tickBlockEntities</span></li><li><b>执行</b><span>BlockEntityTicker.tick 读写数据</span></li><li><b>持久化</b><span>setChanged 标记，存档时写入</span></li></ol>
-  </div></section>
-  <section class="section"><div class="card">
-    <p class="eyebrow">代码位置</p>
-    <table class="ch-table"><thead><tr><th>类型 / 方法</th><th>行</th><th>说明</th></tr></thead><tbody><tr><td><a href="../classes.html?q=Level">Level</a>.<span class="mono">tickBlockEntities</span></td><td class="num">:527</td><td>方块实体阶段入口</td></tr><tr><td><a href="../classes.html?q=LevelChunk">LevelChunk</a>.<span class="mono">createTicker</span></td><td class="num">:731</td><td>按方块实体类型创建 ticker</td></tr><tr><td><a href="../classes.html?q=LevelChunk">LevelChunk</a>.<span class="mono">BoundTickingBlockEntity</span></td><td class="num">:735</td><td>ticker 与方块实体绑定</td></tr><tr><td><a href="../classes.html?q=BlockEntity">BlockEntity</a>.<span class="mono">setChanged</span></td><td class="num">:192</td><td>标记数据已修改，等待保存</td></tr></tbody></table>
-    <p class="hint">行号按 26.3 源码核对，点类型名可跳到类作用页检索。</p>
-  </div></section>
-  <section class="section"><div class="card">
-    <p class="eyebrow">相关文章</p>
-    <ul class="ch-arts"><li><a href="https://github.com/techmc-wiki/Articles/blob/main/MicroTiming/%E6%96%B9%E5%9D%97%E5%AE%9E%E4%BD%93.zh.md" target="_blank" rel="noopener">方块实体</a><span>方块实体的 tick、数据与更新</span></li><li><a href="https://github.com/techmc-wiki/Articles/blob/main/MicroTiming/%E6%B4%BB%E5%A1%9E%EF%BC%9A%E6%96%B9%E5%9D%97%E4%BA%8B%E4%BB%B6%E4%B8%8E%E6%96%B9%E5%9D%97%E5%AE%9E%E4%BD%93.zh.md" target="_blank" rel="noopener">活塞：方块事件与方块实体</a><span>活塞结构分析、b36 与移动实体</span></li></ul>
-  </div></section>
 </main>
-<footer>
-  <div class="wrap row">
-    <span>mc·atlas · 本地生成于 2026/12/15 12:57:56 · 数据 26.3</span>
-    <span><a href="../../README.md">README</a> · <a href="../../notes/类作用解析.md">分析笔记</a> · <a href="../../index/26.3/browse.html">符号浏览器</a></span>
-  </div>
-</footer>
-<script src="../assets/backdrop.js"></script>
+<script src="../assets/shell.js"></script>
+<script src="../assets/site.js"></script>
 </body>
 </html>

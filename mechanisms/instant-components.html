@@ -1,60 +1,53 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>瞬时元件 · 机制 · mc·atlas</title>
-<meta name="description" content="Minecraft 26.3 机制章节：瞬时元件">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>铜灯怎样记住上一次通电？ · MC Atlas</title>
+<meta name="description" content="POWERED 记录当前供电，LIT 保存亮灭状态。一次完整的通断只翻转一次 LIT，下一次上升沿才会再次翻转。">
+<link rel="icon" href="../assets/art/mark.svg">
 <link rel="stylesheet" href="../assets/theme.css">
 </head>
-<body data-page="mechanisms">
-<header class="topbar">
-  <a class="brand" href="../index.html"><span class="brand-mark">◆</span><span>mc·atlas<small>Minecraft 26.3</small></span></a>
-  <nav class="nav">
-    <a data-page="home" href="../index.html">首页</a>
-    <a data-page="classes" href="../classes.html">类作用</a>
-    <a data-page="mechanisms" href="../mechanisms.html">机制</a>
-    <a data-page="objects" href="../objects.html">注册对象</a>
-    <a data-page="tests" href="../tests.html">游戏实验</a>
-    <a data-page="method" href="../method.html">方法</a>
-  </nav>
-  <div class="top-actions">
-    <button class="icon-btn" id="themeBtn" aria-label="切换主题">◐</button>
+<body data-page="mechanisms" data-base="../">
+<main class="wrap reading">
+  <nav class="crumbs"><a href="../mechanisms.html">机制研究</a> / 红石 / 瞬时元件</nav>
+  <div class="reader">
+    <article>
+      <header class="chapter-hero" style="--picture:url(../assets/art/canal.webp)">
+        <div class="kicker">JAVA 26.3 &nbsp; / &nbsp; 瞬时元件</div><h1>铜灯怎样记住上一次通电？</h1>
+      </header>
+      <p class="intro">POWERED 记录当前供电，LIT 保存亮灭状态。一次完整的通断只翻转一次 LIT，下一次上升沿才会再次翻转。</p>
+      <section class="observations"><h2>方块读数与比较器推导</h2>
+        <div class="table-wrap"><table><thead><tr><th>操作</th><th>通电</th><th>断电</th><th>再通电</th><th>再断电</th></tr></thead>
+        <tbody><tr><td>POWERED</td><td>1</td><td>0</td><td>1</td><td>0</td></tr><tr><td>LIT</td><td>1</td><td>1</td><td>0</td><td>0</td></tr><tr><td>比较器推导</td><td>15</td><td>15</td><td>0</td><td>0</td></tr></tbody></table></div>
+        <div class="links"><a href="../tests.html#record-bulb">实验命令与读数 →</a>
+
+        <a href="../objects.html?kind=blocks&amp;id=minecraft:copper_bulb">copper_bulb ↗</a></div>
+      </section>
+      <h2>源码追踪</h2>
+      <section class="trace" id="s0"><h3>读取两个独立状态</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.block.CopperBulbBlock&amp;line=33">CopperBulbBlock.neighborChanged <span>L33 ↗</span></a>
+        <p>邻居更新到达后读取当前电源。若信号和已有 POWERED 一致，就没有新边沿，重复通知不会让灯反复切换。</p></section>
+      <section class="trace" id="s1"><h3>只在上升沿翻转</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.block.CopperBulbBlock&amp;line=42">CopperBulbBlock.checkAndFlip <span>L42 ↗</span></a>
+        <p>信号发生变化且之前未通电时，先切换 LIT，再写入新的 POWERED。断电只清除 POWERED。四次通断都能在冻结世界中用命令触发。</p></section>
+      <section class="trace" id="s2"><h3>从比较器读取记忆位</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.block.CopperBulbBlock&amp;line=65">CopperBulbBlock.getAnalogOutputSignal <span>L65 ↗</span></a>
+        <p>比较器读取的是 LIT，亮时为 15，灭时为 0。因此第二步撤掉电源后仍能得到满信号。下表前两行来自方块读数，最后一行由代码推导。</p></section>
+      <section class="verify" id="verify"><h2>对照与复现</h2><p>在保持通电时反复改变旁边不供电的方块，观察 LIT 是否翻转。把控制元件换成红石灯，再撤掉信号并推进 4 刻，可以区分边沿记忆和延迟熄灭。</p></section>
+      <h2>延伸阅读</h2><div class="references"><a href="https://www.techmc.wiki/zh/articles/instant-components/copper-bulb" target="_blank" rel="noopener">GTMC · 铜灯 ↗</a></div>
+      <a class="next" href="block-entity.html">下一篇 &nbsp; 熔炉停火后，进度为什么会倒退？ →</a>
+    </article>
+    <aside class="outline"><strong>本篇目录</strong>
+      <a href="#s0">01　读取两个独立状态</a><a href="#s1">02　只在上升沿翻转</a><a href="#s2">03　从比较器读取记忆位</a>
+      <a href="#verify">对照与复现</a>
+      <strong>同类研究</strong>
+      <a href="../mechanisms/block-update.html">方块更新</a><a href="../mechanisms/scheduled-tick.html">计划刻</a><a href="../mechanisms/micro-timing.html">刻内时序</a><a href="../mechanisms/piston.html">活塞运动</a><a href="../mechanisms/tnt.html">TNT 复制</a><a href="../mechanisms/rail.html">铁轨转向</a>
+      <a href="../mechanisms.html">全部机制 →</a>
+    </aside>
   </div>
-</header>
-<canvas id="atlas-backdrop" aria-hidden="true"></canvas>
-<main class="wrap">
-  <nav class="crumbs"><a href="../mechanisms.html">机制</a><span>/</span><b>瞬时元件</b></nav>
-  <header class="page-head rise">
-    <p class="eyebrow">机制章节 · 3 步</p>
-    <h1>瞬时元件</h1>
-  </header>
-  
-  <section class="section"><div class="card">
-    <p class="eyebrow">问题</p>
-    <h2 class="ch-q">铁轨、铜灯为什么能在同一 tick 内完成状态切换？</h2>
-    <p class="ch-sum">这类元件在收到邻居更新时直接计算并 setBlock，状态切换在同一 tick 完成；与依赖计划刻的中继器形成对照。</p>
-  </div></section>
-  <section class="section"><div class="card">
-    <p class="eyebrow">过程</p>
-    <ol class="ch-chain"><li><b>邻居更新</b><span>RailBlock / CopperBulbBlock 收到 neighborChanged</span></li><li><b>直接计算</b><span>RailState.place 或 checkAndFlip 算新状态</span></li><li><b>立即写回</b><span>Level.setBlock 在同一阶段完成</span></li></ol>
-  </div></section>
-  <section class="section"><div class="card">
-    <p class="eyebrow">代码位置</p>
-    <table class="ch-table"><thead><tr><th>类型 / 方法</th><th>行</th><th>说明</th></tr></thead><tbody><tr><td><a href="../classes.html?q=RailBlock">RailBlock</a>.<span class="mono">updateState</span></td><td class="num">:22</td><td>铁轨形状的即时更新</td></tr><tr><td><a href="../classes.html?q=RailState">RailState</a>.<span class="mono">place</span></td><td class="num">:218</td><td>连接关系计算</td></tr><tr><td><a href="../classes.html?q=CopperBulbBlock">CopperBulbBlock</a>.<span class="mono">checkAndFlip</span></td><td class="num">:42</td><td>铜灯的即时翻转</td></tr></tbody></table>
-    <p class="hint">行号按 26.3 源码核对，点类型名可跳到类作用页检索。</p>
-  </div></section>
-  <section class="section"><div class="card">
-    <p class="eyebrow">相关文章</p>
-    <ul class="ch-arts"><li><a href="https://github.com/techmc-wiki/Articles/blob/main/InstantComponents/%E9%93%81%E8%BD%A8.zh.md" target="_blank" rel="noopener">铁轨</a><span>铁轨连接与瞬时更新</span></li><li><a href="https://github.com/techmc-wiki/Articles/blob/main/InstantComponents/%E9%93%9C%E7%81%AF.md" target="_blank" rel="noopener">铜灯</a><span>铜灯状态切换与红石响应</span></li><li><a href="https://github.com/techmc-wiki/Articles/blob/main/MicroTiming/%E6%A0%91%E7%94%B5%E4%B8%8E%E8%84%9A%E7%94%B5.zh.md" target="_blank" rel="noopener">树电与脚电</a><span>树叶/脚手架作为导体时的瞬时更新行为</span></li></ul>
-  </div></section>
 </main>
-<footer>
-  <div class="wrap row">
-    <span>mc·atlas · 本地生成于 2026/12/15 12:57:56 · 数据 26.3</span>
-    <span><a href="../../README.md">README</a> · <a href="../../notes/类作用解析.md">分析笔记</a> · <a href="../../index/26.3/browse.html">符号浏览器</a></span>
-  </div>
-</footer>
-<script src="../assets/backdrop.js"></script>
+<script src="../assets/shell.js"></script>
+<script src="../assets/site.js"></script>
 </body>
 </html>

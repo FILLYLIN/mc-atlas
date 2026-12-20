@@ -12,6 +12,10 @@
   const regSwitch = document.getElementById('onlyReg');
   const roleSelect = document.getElementById('roleSelect');
   const total = roles.length;
+  const scope = document.getElementById('scope');
+  const members = window.MC_MEMBERS;
+  scope.value = MC.param('scope');
+  if (!scope.value) scope.value = '';
 
   const state = {
     q: (MC.param('q') || '').toLowerCase(),
@@ -28,14 +32,23 @@
   const LAYER_ORDER = ['client', 'server', 'common', 'data'];
   const REG_LABEL = { block: '方块', item: '物品', entity: '实体', effect: '状态效果' };
 
+  function memberMatch(r, m) {
+    if (scope.value === 'classes') return false;
+    const method = m[2] === 'm' || m[2] === 'c';
+    if (scope.value === 'methods' && !method || scope.value === 'fields' && method) return false;
+    if (!state.q) return true;
+    return (state.q.includes('.') ? r.f + '.' + m[0] : m[0]).toLowerCase().includes(state.q.replace(/\(\)$/,''));
+  }
+
   function matches(r) {
     if (state.role && r.role !== state.role) return false;
     if (state.layer && r.layer !== state.layer) return false;
     if (state.reg && !(r.regs && r.regs.length)) return false;
+    if (scope.value === 'methods' || scope.value === 'fields') return (members[r.f] || []).some(m => memberMatch(r,m));
     if (state.q) {
-      const regNames = (r.regs || []).map(function (g) { return MC.nameOfReg(g); }).join(' ');
+      const regNames = (r.regs || []).map(g => [g.id, MC.nameOfReg(g),MC._langCache.zh_cn[g.ix]].join(' ')).join(' ');
       const hay = (r.f + ' ' + r.pk + ' ' + r.role + ' ' + regNames).toLowerCase();
-      if (hay.indexOf(state.q) < 0) return false;
+      if (hay.indexOf(state.q) < 0) return (members[r.f] || []).some(m => memberMatch(r,m));
     }
     return true;
   }
@@ -78,6 +91,7 @@
     });
     rail.innerHTML = html;
     rail.querySelectorAll('[data-role]').forEach(function (el) {
+      el.tabIndex = 0;
       el.addEventListener('click', function () {
         state.role = el.getAttribute('data-role');
         state.limit = 140;
@@ -91,6 +105,10 @@
 
   function renderTable() {
     const all = roles.filter(matches);
+    if (state.q) {
+      const rank = r => r.f.split('.').pop().toLowerCase() === state.q ? 0 : r.f.toLowerCase().includes(state.q) ? 1 : 2;
+      all.sort((a,b)=>rank(a)-rank(b));
+    }
     const shown = all.slice(0, state.limit);
     if (!shown.length) {
       tbody.innerHTML = MC.empty(4, '没有匹配的类');
@@ -104,8 +122,10 @@
       const pkg = dot >= 0 ? f.slice(0, dot) : '';
       const cls = dot >= 0 ? f.slice(dot + 1) : f;
       const regs = r.regs || [];
-      return '<tr data-fq="' + MC.esc(f) + '" class="' + (state.selected === f ? 'sel' : '') + '">' +
-        '<td class="fq"><span class="pkg">' + MC.esc(pkg ? pkg + '.' : '') + '</span><span class="cls">' + MC.esc(cls) + '</span></td>' +
+      const hits = state.q ? (members[f]||[]).filter(m=>memberMatch(r,m)) : [];
+      const preview = hits.length ? '<div class="member-hint">'+hits.slice(0,2).map(m=>MC.esc(m[0])+' · L'+m[1]).join('　')+'</div>' : '';
+      return '<tr tabindex="0" data-fq="' + MC.esc(f) + '" class="' + (state.selected === f ? 'sel' : '') + '">' +
+        '<td class="fq"><span class="cls">' + MC.esc(cls) + '</span><span class="pkg">' + MC.esc(pkg) + '</span>' +preview+'</td>' +
         '<td>' + MC.roleBadge(r.role, r.layer) + '</td>' +
         '<td class="num">' + (regs.length ? MC.fmt(regs.length) : '<span class="mini">—</span>') + '</td>' +
         '<td class="num">' + MC.fmt(r.n) + '</td>' +
@@ -122,7 +142,7 @@
     state.selected = fq;
     const r = roles.find(function (x) { return x.f === fq; });
     if (!r) return;
-    MC.setParams({ class: fq });
+    MC.setParams({ class: fq, line: '' });
     tbody.querySelectorAll('tr[data-fq]').forEach(function (tr) {
       tr.classList.toggle('sel', tr.getAttribute('data-fq') === fq);
     });
@@ -138,10 +158,18 @@
     const regHtml = regs.length ? regs.map(function (g) {
       const nm = MC.nameOfReg(g);
       const title = nm ? MC.esc(nm) + ' <span class="hint">' + MC.esc(g.id) + '</span>' : MC.esc(g.id);
-      return '<div class="reg-item"><div class="rid">' + title + '</div>' +
-        (g.summary ? '<div class="rs">' + MC.esc(g.summary) + '</div>' : '') + '</div>';
+      return '<a class="reg-item" href="objects.html?kind='+(g.registry==='entity'?'entities':g.registry+'s')+'&id='+encodeURIComponent(g.id)+'"><div class="rid">' + title + '</div>' +
+        (g.summary ? '<div class="rs">' + MC.esc(g.summary) + '</div>' : '') + '</a>';
     }).join('') : '<div class="hint">没有被内置注册表直接引用；角色标签来自包路径与命名。</div>';
-    const more = regs.length > 60 ? '<div class="hint" style="margin-top:8px">还有 ' + (regs.length - 60) + ' 个对象未列出</div>' : '';
+    const line = Number(MC.param('line'));
+    const symbols = members[f] || [];
+    const memberRows = symbols.map(m => {
+      const [name,at,k,type] = m;
+      const sig = type.replace('(', ' '+name+'(');
+      const highlight = line ? at===line : state.q && memberMatch(r,m);
+      const label = k==='m'||k==='c' ? sig.trim() : type+' '+name;
+      return '<div class="member'+(highlight?' hit':'')+'"><a href="'+MC.vscode(r.p,at)+'">L'+at+'</a><code>'+MC.esc(label)+'</code></div>';
+    }).join('');
     return '<div class="detail">' +
       '<div class="chips">' + MC.roleBadge(r.role, r.layer) + '<span class="badge solid">' + MC.esc(KIND[r.k] || r.k) + '</span></div>' +
       '<div class="fq"><span class="pkg">' + MC.esc(pkg ? pkg + '.' : '') + '</span>' + MC.esc(cls) + '</div>' +
@@ -152,7 +180,9 @@
       MC.detailRow('成员', MC.fmt(r.n)) +
       MC.detailRow('包', MC.esc(r.pk || '（默认包）')) +
       '</div>' +
-      '<h3>游戏内对象 · ' + regs.length + '</h3>' + regHtml + more +
+      MC.research(f) +
+      (symbols.length ? '<h3>成员索引 · '+symbols.length+'</h3><input class="member-query" placeholder="在此类型内筛选成员" aria-label="筛选成员"><div class="members">'+memberRows+'</div>' : '') +
+      '<h3>游戏内对象 · ' + regs.length + '</h3>' + regHtml +
       '<div class="actions">' +
       '<button class="btn" data-copy="' + MC.esc(f) + '">复制类名</button>' +
       '<a class="btn ghost" href="' + MC.vscode(r.p, r.l) + '">VS Code 打开</a>' +
@@ -162,10 +192,20 @@
   search.addEventListener('input', MC.debounce(function () {
     state.q = search.value.trim().toLowerCase();
     state.limit = 140;
-    MC.setParams({ q: state.q });
+    MC.setParams({ q: state.q, class:'', line:'' });
     renderTable();
   }, 100));
   MC.searchShortcut(search);
+  scope.addEventListener('change',()=>{
+    state.limit=140;
+    MC.setParams({scope:scope.value,class:'',line:''});
+    renderTable();
+  });
+  document.getElementById('drawerBody').addEventListener('input',e=>{
+    if(!e.target.matches('.member-query')) return;
+    const term=e.target.value.trim().toLowerCase();
+    document.querySelectorAll('.member').forEach(el=>el.hidden=!el.textContent.toLowerCase().includes(term));
+  });
 
   layerSeg.querySelectorAll('button').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -199,6 +239,7 @@
   });
 
   window.addEventListener('mc-lang-change', function () {
+    renderTable();
     if (state.selected && document.getElementById('drawer').classList.contains('on')) {
       const r = roles.find(function (x) { return x.f === state.selected; });
       if (r) MC.drawer.open(detailHtml(r));

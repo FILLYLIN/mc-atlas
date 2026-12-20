@@ -60,6 +60,10 @@
     return '<span class="badge ' + M.esc(layer || 'common') + '">' + M.esc(role) + '</span>';
   };
 
+  M.research = function(fq,id) {
+    const related = (window.MC_CHAPTERS || []).filter(c => (fq && c.classes.includes(fq)) || (id && 'minecraft:' + c.object === id));
+    return related.length ? '<h3>关联研究</h3><div class="references">' + related.map(c => '<a href="mechanisms/'+c.id+'.html">'+M.esc(c.title)+' ↗</a>').join('')+'</div>' : '';
+  };
   M.detailRow = function (k, v) {
     return '<div class="k">' + M.esc(k) + '</div><div class="v">' + v + '</div>';
   };
@@ -115,7 +119,7 @@
     if (saved === 'en') saved = 'en_us';
     if (saved && (!M.langs.length || M.langs.some(function (l) { return l.code === saved; }))) M.lang = saved;
   } catch (e) {}
-  M._langCache = {};
+  M._langCache = {zh_cn: M.langNames};
   M.nameOf = function (o) {
     if (!o || o.ix == null || !M.langNames) return '';
     return M.langNames[o.ix] || '';
@@ -126,7 +130,7 @@
   };
   M.loadLang = function (code) {
     if (!code) return Promise.resolve();
-    if (M.lang === code && M.langNames) return Promise.resolve();
+    if (M.lang === code && M.langNames && M._langCache[code]) return Promise.resolve();
     if (M._langCache[code]) {
       M.lang = code;
       M.langNames = M._langCache[code];
@@ -156,10 +160,8 @@
     M.loadLang(M.lang).catch(function () { M.lang = 'zh_cn'; });
   }
 
-  /* 导航高亮 */
-  const page = document.body.getAttribute('data-page');
-  document.querySelectorAll('.nav a').forEach(function (a) {
-    if (a.getAttribute('data-page') === page) a.classList.add('on');
+  document.addEventListener('keydown', e => {
+    if (e.key==='Enter' && e.target.matches('tr[data-id],tr[data-fq],th[data-sort],.rail-item')) e.target.click();
   });
 
   /* 主题 */
@@ -172,27 +174,36 @@
     themeBtn.addEventListener('click', function () {
       const next = rootEl.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
       rootEl.setAttribute('data-theme', next);
-      themeBtn.textContent = next === 'light' ? '☀' : '◐';
       try { localStorage.setItem('mc-theme', next); } catch (e) {}
     });
-    themeBtn.textContent = rootEl.getAttribute('data-theme') === 'light' ? '☀' : '◐';
   }
 
   /* 抽屉 */
   const drawer = document.getElementById('drawer');
   const drawerBody = document.getElementById('drawerBody');
+  let previousFocus;
   M.drawer = {
     open: function (html) {
       if (!drawer) return;
+      if (!drawer.classList.contains('on')) previousFocus = document.activeElement;
       drawerBody.innerHTML = html;
+      document.querySelector('main').inert = true;
+      document.querySelector('.topbar').inert = true;
+      drawer.querySelector('.panel').scrollTop = 0;
       drawer.classList.add('on');
       document.body.style.overflow = 'hidden';
-      const btn = drawer.querySelector('[data-close]');
+      const btn = drawer.querySelector('button[data-close]');
       if (btn) btn.focus();
+      const target = drawer.querySelector('.member.hit');
+      if (target) target.scrollIntoView({block:'center'});
     },
     close: function () {
       if (!drawer) return;
       drawer.classList.remove('on');
+      document.querySelector('main').inert = false;
+      document.querySelector('.topbar').inert = false;
+      previousFocus?.focus({preventScroll:true});
+      M.setParams({class:'',line:'',id:''});
       document.body.style.overflow = '';
     }
   };

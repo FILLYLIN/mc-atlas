@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>进入末地时，哪些方块会被重置？ · MC Atlas</title>
+<meta name="description" content="入境会重新检查一个 5 × 5 × 4 的空间。底层补齐黑曜石，上方三层留空，共检查 100 格。">
+<link rel="icon" href="../assets/art/mark.svg">
+<link rel="stylesheet" href="../assets/theme.css">
+</head>
+<body data-page="mechanisms" data-base="../">
+<main class="wrap reading">
+  <nav class="crumbs"><a href="../mechanisms.html">机制研究</a> / 世界 / 末地平台</nav>
+  <div class="reader">
+    <article>
+      <header class="chapter-hero" style="--picture:url(../assets/art/end.webp)">
+        <div class="kicker">JAVA 26.3 &nbsp; / &nbsp; 末地平台</div><h1>进入末地时，哪些方块会被重置？</h1>
+      </header>
+      <p class="intro">入境会重新检查一个 5 × 5 × 4 的空间。底层补齐黑曜石，上方三层留空，共检查 100 格。</p>
+      <section class="observations"><h2>推演样例</h2>
+        <div class="table-wrap"><table><thead><tr><th>相对 O 的坐标</th><th>目标状态</th><th>范围</th></tr></thead>
+        <tbody><tr><td>(2, −1, 2)</td><td>黑曜石</td><td>底层角落</td></tr><tr><td>(2, 2, 2)</td><td>空气</td><td>净空上沿</td></tr><tr><td>(3, 0, 0)</td><td>不检查</td><td>横向越界</td></tr><tr><td>(0, 3, 0)</td><td>不检查</td><td>纵向越界</td></tr></tbody></table></div>
+        <div class="links">
+
+        <a href="../objects.html?kind=blocks&amp;id=minecraft:end_portal">end_portal ↗</a></div>
+      </section>
+      <h2>源码追踪</h2>
+      <section class="trace" id="s0"><h3>区分进入和返回</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.block.EndPortalBlock&amp;line=66">EndPortalBlock.getPortalDestination <span>L66 ↗</span></a>
+        <p>从末地之外进入时取 END_SPAWN_POINT，调用平台生成逻辑。离开末地时玩家会走重生点查找，普通实体则另行调整位置。两个方向没有共用下界门的比例搜索。</p></section>
+      <section class="trace" id="s1"><h3>定位相对原点</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.levelgen.feature.EndPlatformFeature&amp;line=26">EndPlatformFeature.createEndPlatform <span>L26 ↗</span></a>
+        <p>把传给 createEndPlatform 的位置记为 O。它在目标生成点下方一格。算法对 X 和 Z 各遍历 −2 至 +2，对 Y 遍历 −1 至 +2。只有相对高度 −1 的目标方块是黑曜石。</p></section>
+      <section class="trace" id="s2"><h3>检查状态再写入</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.levelgen.feature.EndPlatformFeature&amp;line=20">EndPlatformFeature.place <span>L20 ↗</span></a>
+        <p>每格先比较方块类型，已经符合要求就跳过。入境路径传入 dropResources=true，会对不匹配位置尝试破坏并更新方块。世界生成的 place 路径传入 false。因此检查 100 格并不意味着必定有 100 次写入或掉落。</p></section>
+      <section class="verify" id="verify"><h2>对照与复现</h2><p>在测试存档按表放四个标记，离开后经末地传送门重新进入。分别记录标记的方块状态和地上掉落物。不要把末地折跃门或直接传送命令作为同一入口。</p></section>
+
+      <a class="next" href="block-update.html">下一篇 &nbsp; 红石灯为什么亮得快、灭得慢？ →</a>
+    </article>
+    <aside class="outline"><strong>本篇目录</strong>
+      <a href="#s0">01　区分进入和返回</a><a href="#s1">02　定位相对原点</a><a href="#s2">03　检查状态再写入</a>
+      <a href="#verify">对照与复现</a>
+      <strong>同类研究</strong>
+      <a href="../mechanisms/water.html">流体模拟</a><a href="../mechanisms/portal.html">维度传送</a><a href="../mechanisms/block-entity.html">方块实体</a>
+      <a href="../mechanisms.html">全部机制 →</a>
+    </aside>
+  </div>
+</main>
+<script src="../assets/shell.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

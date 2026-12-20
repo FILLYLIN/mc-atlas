@@ -82,7 +82,7 @@
     limit: 180,
     selected: MC.param('id') || ''
   };
-  if (!DEFS[state.kind]) state.kind = 'blocks';
+  if (!Object.hasOwn(DEFS,state.kind)) state.kind = 'blocks';
   search.value = state.q;
   if (langSel) {
     langSel.innerHTML = (MC.langs || []).map(function (l) {
@@ -100,7 +100,7 @@
     if (state.q) {
       arr = arr.filter(function (o) {
         const names = MC.nameOf(o) || '';
-        const hay = (o.id + ' ' + (o.cls || '') + ' ' + (o.category || '') + ' ' + (o.name || '') + ' ' + names + ' ' + MC.objectStat(state.kind, o)).toLowerCase();
+        const hay = [o.id,o.cls,o.category,o.name,names,MC._langCache.zh_cn[o.ix],MC.objectStat(state.kind,o)].join(' ').toLowerCase();
         return hay.indexOf(state.q) >= 0;
       });
     }
@@ -138,7 +138,7 @@
     const def = DEFS[state.kind];
     thead.innerHTML = '<tr>' + def.cols.map(function (c) {
       const arrow = state.sort === c.k ? (state.dir > 0 ? ' ↑' : ' ↓') : '';
-      return '<th class="' + (c.num ? 'num ' : '') + 'sortable" data-sort="' + c.k + '">' + c.t + arrow + '</th>';
+      return '<th tabindex="0" class="' + (c.num ? 'num ' : '') + 'sortable" data-sort="' + c.k + '">' + c.t + arrow + '</th>';
     }).join('') + '</tr>';
     thead.querySelectorAll('[data-sort]').forEach(function (th) {
       th.addEventListener('click', function () {
@@ -167,7 +167,7 @@
         const v = raw == null || raw === '' ? '—' : MC.esc(raw);
         return '<td data-label="' + MC.esc(c.t) + '" class="' + (c.mono ? 'mono' : '') + (c.num ? ' num' : '') + '">' + v + '</td>';
       }).join('');
-      return '<tr data-id="' + MC.esc(o.id) + '" class="' + (state.selected === o.id ? 'sel' : '') + '">' + cells + '</tr>';
+      return '<tr tabindex="0" data-id="' + MC.esc(o.id) + '" class="' + (state.selected === o.id ? 'sel' : '') + '">' + cells + '</tr>';
     }).join('');
     tbody.querySelectorAll('tr[data-id]').forEach(function (tr) {
       tr.addEventListener('click', function () { select(tr.getAttribute('data-id')); });
@@ -227,6 +227,7 @@
     }
     body += '</div>';
 
+    body += MC.research(o.cls,o.id);
     if (state.kind === 'entities' && o.attributes) {
       const rows = Object.keys(o.attributes).sort().map(function (k) {
         return '<div class="reg-item"><div class="rid">' + MC.esc(k.replace('minecraft:', '')) + '</div><div class="rs">' + o.attributes[k] + '</div></div>';
@@ -250,7 +251,7 @@
   search.addEventListener('input', MC.debounce(function () {
     state.q = search.value.trim().toLowerCase();
     state.limit = 180;
-    MC.setParams({ q: state.q });
+    MC.setParams({ q: state.q, id: '' });
     renderTable();
   }, 100));
   MC.searchShortcut(search);

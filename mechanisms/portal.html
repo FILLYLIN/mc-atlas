@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>下界传送门如何配对？ · MC Atlas</title>
+<meta name="description" content="坐标换算只给出搜索中心。候选门的高度、搜索方向和世界边界都会改变最终出口。">
+<link rel="icon" href="../assets/art/mark.svg">
+<link rel="stylesheet" href="../assets/theme.css">
+</head>
+<body data-page="mechanisms" data-base="../">
+<main class="wrap reading">
+  <nav class="crumbs"><a href="../mechanisms.html">机制研究</a> / 世界 / 维度传送</nav>
+  <div class="reader">
+    <article>
+      <header class="chapter-hero" style="--picture:url(../assets/art/nether.webp)">
+        <div class="kicker">JAVA 26.3 &nbsp; / &nbsp; 维度传送</div><h1>下界传送门如何配对？</h1>
+      </header>
+      <p class="intro">坐标换算只给出搜索中心。候选门的高度、搜索方向和世界边界都会改变最终出口。</p>
+      <section class="observations"><h2>推演样例</h2>
+        <div class="table-wrap"><table><thead><tr><th>目标中心 (100, 70, 0)</th><th>水平差</th><th>高度差</th><th>距离平方</th></tr></thead>
+        <tbody><tr><td>候选 A (100, 100, 0)</td><td>0</td><td>30</td><td>900</td></tr><tr><td>候选 B (110, 70, 0)</td><td>10</td><td>0</td><td>100</td></tr></tbody></table></div>
+        <div class="links">
+        <a href="../tests.html#portal">调整参数 →</a>
+        <a href="../objects.html?kind=blocks&amp;id=minecraft:nether_portal">nether_portal ↗</a></div>
+      </section>
+      <h2>源码追踪</h2>
+      <section class="trace" id="s0"><h3>从实体位置算目标</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.block.NetherPortalBlock&amp;line=124">NetherPortalBlock.getPortalDestination <span>L124 ↗</span></a>
+        <p>游戏根据两个维度的坐标比例缩放实体的 X、Z，保留 Y，再用目标维度的世界边界限制坐标。原版主世界进入下界时除以 8，反向乘以 8。负坐标取方块格时要向下取整，−1 ÷ 8 落在 −1 格。</p></section>
+      <section class="trace" id="s1"><h3>按方向选择搜索框</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.portal.PortalForcer&amp;line=41">PortalForcer.findClosestPortalPosition <span>L41 ↗</span></a>
+        <p>前往下界时水平搜索半径为 16，回主世界时为 128。入口是兴趣点管理器的正方形查询。候选点必须仍在边界内，且方块状态含有水平轴属性。</p></section>
+      <section class="trace" id="s2"><h3>把高度计入距离</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.block.NetherPortalBlock&amp;line=139">NetherPortalBlock.getExitPortal <span>L139 ↗</span></a>
+        <p>候选门方块按三维距离平方比较，平手时更低的 Y 排在前面。选中一个门方块后，才沿门的轴向还原矩形。若没有候选，游戏还会尝试生成出口。</p></section>
+      <section class="trace" id="s3"><h3>将相对站位映射到出口</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.block.NetherPortalBlock&amp;line=205">NetherPortalBlock.createDimensionTransition <span>L205 ↗</span></a>
+        <p>传送还要处理入口内的相对位置、实体尺寸以及门朝向。落地坐标属于这一步。反向传送会重新搜索，因此两扇门之间没有永久绑定。</p></section>
+      <section class="verify" id="verify"><h2>对照与复现</h2><p>固定两座门的 X、Z，只改变主世界出发高度。以表中两个门方块为例，Y 从 70 升到 100 时，A 的距离平方降到 0。实际门有多格兴趣点，复核时应取各门最近的有效格。</p></section>
+
+      <a class="next" href="end-platform.html">下一篇 &nbsp; 进入末地时，哪些方块会被重置？ →</a>
+    </article>
+    <aside class="outline"><strong>本篇目录</strong>
+      <a href="#s0">01　从实体位置算目标</a><a href="#s1">02　按方向选择搜索框</a><a href="#s2">03　把高度计入距离</a><a href="#s3">04　将相对站位映射到出口</a>
+      <a href="#verify">对照与复现</a>
+      <strong>同类研究</strong>
+      <a href="../mechanisms/water.html">流体模拟</a><a href="../mechanisms/end-platform.html">末地平台</a><a href="../mechanisms/block-entity.html">方块实体</a>
+      <a href="../mechanisms.html">全部机制 →</a>
+    </aside>
+  </div>
+</main>
+<script src="../assets/shell.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

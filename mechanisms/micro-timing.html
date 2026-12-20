@@ -1,60 +1,56 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>刻内时序 · 机制 · mc·atlas</title>
-<meta name="description" content="Minecraft 26.3 机制章节：刻内时序">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>同一游戏刻内，谁先执行？ · MC Atlas</title>
+<meta name="description" content="方块计划刻、流体刻、方块事件、实体与方块实体分阶段推进。计划刻还有自己的排序和执行预算。">
+<link rel="icon" href="../assets/art/mark.svg">
 <link rel="stylesheet" href="../assets/theme.css">
 </head>
-<body data-page="mechanisms">
-<header class="topbar">
-  <a class="brand" href="../index.html"><span class="brand-mark">◆</span><span>mc·atlas<small>Minecraft 26.3</small></span></a>
-  <nav class="nav">
-    <a data-page="home" href="../index.html">首页</a>
-    <a data-page="classes" href="../classes.html">类作用</a>
-    <a data-page="mechanisms" href="../mechanisms.html">机制</a>
-    <a data-page="objects" href="../objects.html">注册对象</a>
-    <a data-page="tests" href="../tests.html">游戏实验</a>
-    <a data-page="method" href="../method.html">方法</a>
-  </nav>
-  <div class="top-actions">
-    <button class="icon-btn" id="themeBtn" aria-label="切换主题">◐</button>
+<body data-page="mechanisms" data-base="../">
+<main class="wrap reading">
+  <nav class="crumbs"><a href="../mechanisms.html">机制研究</a> / 红石 / 刻内时序</nav>
+  <div class="reader">
+    <article>
+      <header class="chapter-hero" style="--picture:url(../assets/art/village.webp)">
+        <div class="kicker">JAVA 26.3 &nbsp; / &nbsp; 刻内时序</div><h1>同一游戏刻内，谁先执行？</h1>
+      </header>
+      <p class="intro">方块计划刻、流体刻、方块事件、实体与方块实体分阶段推进。计划刻还有自己的排序和执行预算。</p>
+      <section class="observations"><h2>推演样例</h2>
+        <div class="table-wrap"><table><thead><tr><th>发生时机</th><th>当前刻的事件阶段</th><th>可能最早执行</th></tr></thead>
+        <tbody><tr><td>计划刻中产生方块事件</td><td>尚未开始</td><td>本刻</td></tr><tr><td>方块实体中产生方块事件</td><td>已经结束</td><td>下一刻</td></tr></tbody></table></div>
+        <div class="links">
+
+        </div>
+      </section>
+      <h2>源码追踪</h2>
+      <section class="trace" id="s0"><h3>先定位所处阶段</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.server.level.ServerLevel&amp;line=359">ServerLevel.tick <span>L359 ↗</span></a>
+        <p>在正常推进的活跃世界中，先处理方块计划刻，再处理流体计划刻，随后经过袭击、区块处理和方块事件，之后才轮到实体和方块实体。两个计划刻队列各自接收 65,536 的单刻上限。</p></section>
+      <section class="trace" id="s1"><h3>先收集再执行</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.ticks.LevelTicks&amp;line=93">LevelTicks.collectTicks <span>L93 ↗</span></a>
+        <p>区块容器按触发时刻、优先级和 subTickOrder 排列任务。收集时只看已到期且满足执行条件的区块。跨容器比较当轮可取出的任务时使用优先级和 subTickOrder。</p></section>
+      <section class="trace" id="s2"><h3>重新验证对象类型</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.server.level.ServerLevel&amp;line=823">ServerLevel.tickBlock <span>L823 ↗</span></a>
+        <p>任务到期后会读取现在的方块状态。原位置已经换成另一种方块，类型检查就无法通过。即使时间戳和优先级相同，实际执行结果也取决于前序操作。</p></section>
+      <section class="trace" id="s3"><h3>方块事件另有队列</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.server.level.ServerLevel&amp;line=1264">ServerLevel.runBlockEvents <span>L1264 ↗</span></a>
+        <p>方块事件阶段检查位置能否正常处理，满足条件才交给 doBlockEvent。若方块实体阶段才提出一次事件，本轮的方块事件阶段已经过去。</p></section>
+      <section class="verify" id="verify"><h2>对照与复现</h2><p>用两个装置分别在计划刻阶段、方块实体阶段触发活塞。除了记录世界时间，还要记录事件入队、出队和移动方块第一次执行的阶段。单独读取游戏时间无法判定同一刻内的先后。</p></section>
+      <h2>延伸阅读</h2><div class="references"><a href="https://www.techmc.wiki/zh/articles/micro-timing/intra-tick-timing" target="_blank" rel="noopener">GTMC · 初窥刻内时序 ↗</a><a href="https://www.techmc.wiki/zh/articles/micro-timing/block-events" target="_blank" rel="noopener">GTMC · 方块事件 ↗</a><a href="https://www.techmc.wiki/zh/articles/micro-timing/leafandscaffolding" target="_blank" rel="noopener">GTMC · 树电与脚电 ↗</a></div>
+      <a class="next" href="piston.html">下一篇 &nbsp; 活塞推到第十二块时发生了什么？ →</a>
+    </article>
+    <aside class="outline"><strong>本篇目录</strong>
+      <a href="#s0">01　先定位所处阶段</a><a href="#s1">02　先收集再执行</a><a href="#s2">03　重新验证对象类型</a><a href="#s3">04　方块事件另有队列</a>
+      <a href="#verify">对照与复现</a>
+      <strong>同类研究</strong>
+      <a href="../mechanisms/block-update.html">方块更新</a><a href="../mechanisms/scheduled-tick.html">计划刻</a><a href="../mechanisms/piston.html">活塞运动</a><a href="../mechanisms/instant-components.html">瞬时元件</a><a href="../mechanisms/tnt.html">TNT 复制</a><a href="../mechanisms/rail.html">铁轨转向</a>
+      <a href="../mechanisms.html">全部机制 →</a>
+    </aside>
   </div>
-</header>
-<canvas id="atlas-backdrop" aria-hidden="true"></canvas>
-<main class="wrap">
-  <nav class="crumbs"><a href="../mechanisms.html">机制</a><span>/</span><b>刻内时序</b></nav>
-  <header class="page-head rise">
-    <p class="eyebrow">机制章节 · 4 步</p>
-    <h1>刻内时序</h1>
-  </header>
-  
-  <section class="section"><div class="card">
-    <p class="eyebrow">问题</p>
-    <h2 class="ch-q">同一 tick 内，为什么两个元件谁先谁后是固定的？</h2>
-    <p class="ch-sum">ServerLevel.tick 的阶段顺序固定：计划刻 → 流体刻 → 区块 → 方块事件 → 实体 → 方块实体。元件处在哪个阶段，决定了它这一 tick 的可见顺序。</p>
-  </div></section>
-  <section class="section"><div class="card">
-    <p class="eyebrow">过程</p>
-    <ol class="ch-chain"><li><b>主循环</b><span>MinecraftServer.tickServer 调每个 ServerLevel.tick</span></li><li><b>计划刻</b><span>blockTicks.tick → Block.tick</span></li><li><b>方块事件</b><span>runBlockEvents 执行上一阶段入队的事件</span></li><li><b>实体与方块实体</b><span>entityTickList → tickBlockEntities</span></li></ol>
-  </div></section>
-  <section class="section"><div class="card">
-    <p class="eyebrow">代码位置</p>
-    <table class="ch-table"><thead><tr><th>类型 / 方法</th><th>行</th><th>说明</th></tr></thead><tbody><tr><td><a href="../classes.html?q=MinecraftServer">MinecraftServer</a>.<span class="mono">tickServer</span></td><td class="num">:938</td><td>服务器主循环</td></tr><tr><td><a href="../classes.html?q=ServerLevel">ServerLevel</a>.<span class="mono">tick</span></td><td class="num">:359</td><td>世界 tick 的阶段总入口</td></tr><tr><td><a href="../classes.html?q=ServerLevel">ServerLevel</a>.<span class="mono">tick</span></td><td class="num">:410</td><td>runBlockEvents 位于计划刻和实体之间</td></tr><tr><td><a href="../classes.html?q=ServerLevel">ServerLevel</a>.<span class="mono">tick</span></td><td class="num">:456</td><td>最后 tickBlockEntities</td></tr></tbody></table>
-    <p class="hint">行号按 26.3 源码核对，点类型名可跳到类作用页检索。</p>
-  </div></section>
-  <section class="section"><div class="card">
-    <p class="eyebrow">相关文章</p>
-    <ul class="ch-arts"><li><a href="https://github.com/techmc-wiki/Articles/blob/main/MicroTiming/%E5%88%BB%E4%B8%8E%E5%88%BB%E9%97%B4%E6%97%B6%E5%BA%8F.zh.md" target="_blank" rel="noopener">刻与刻间时序</a><span>两个游戏刻之间的执行顺序</span></li><li><a href="https://github.com/techmc-wiki/Articles/blob/main/MicroTiming/%E5%88%9D%E7%AA%A5%E5%88%BB%E5%86%85%E6%97%B6%E5%BA%8F.zh.md" target="_blank" rel="noopener">初窥刻内时序</a><span>刻内阶段划分与瞬时/延时行为</span></li><li><a href="https://github.com/techmc-wiki/Articles/blob/main/MicroTiming/%E6%96%B9%E5%9D%97%E4%BA%8B%E4%BB%B6.zh.md" target="_blank" rel="noopener">方块事件</a><span>方块事件队列与执行阶段</span></li><li><a href="https://github.com/techmc-wiki/Articles/blob/main/MicroTiming/%E6%96%B9%E5%9D%97%E5%AE%9E%E4%BD%93.zh.md" target="_blank" rel="noopener">方块实体</a><span>方块实体的 tick、数据与更新</span></li></ul>
-  </div></section>
 </main>
-<footer>
-  <div class="wrap row">
-    <span>mc·atlas · 本地生成于 2026/12/15 12:57:56 · 数据 26.3</span>
-    <span><a href="../../README.md">README</a> · <a href="../../notes/类作用解析.md">分析笔记</a> · <a href="../../index/26.3/browse.html">符号浏览器</a></span>
-  </div>
-</footer>
-<script src="../assets/backdrop.js"></script>
+<script src="../assets/shell.js"></script>
+<script src="../assets/site.js"></script>
 </body>
 </html>

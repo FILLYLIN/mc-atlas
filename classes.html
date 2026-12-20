@@ -1,36 +1,16 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>类作用 · mc·atlas</title>
-<meta name="description" content="Minecraft 26.3 的 9,884 个类型：角色、层、注册对象、源码位置。">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%237ce3b0'/%3E%3Ctext x='32' y='45' font-size='34' text-anchor='middle' fill='%23042014'%3E%E2%97%86%3C/text%3E%3C/svg%3E">
-<meta name="theme-color" content="#0a0f0c">
+<title>源码检索 · MC Atlas</title>
+<meta name="description" content="源码检索">
+<link rel="icon" href="assets/art/mark.svg">
 <link rel="stylesheet" href="assets/theme.css">
 </head>
 <body data-page="classes">
-<canvas id="atlas-backdrop" aria-hidden="true"></canvas>
-<header class="topbar">
-  <a class="brand" href="index.html"><span class="brand-mark">◆</span><span>mc·atlas<small>Minecraft 26.3</small></span></a>
-  <nav class="nav">
-    <a data-page="home" href="index.html">首页</a>
-    <a data-page="classes" href="classes.html">类作用</a>
-    <a data-page="mechanisms" href="mechanisms.html">机制</a>
-    <a data-page="objects" href="objects.html">注册对象</a>
-    <a data-page="tests" href="tests.html">游戏实验</a>
-    <a data-page="method" href="method.html">方法</a>
-  </nav>
-  <div class="top-actions">
-    <button class="icon-btn" id="themeBtn" aria-label="切换主题">◐</button>
-  </div>
-</header>
 <main class="wrap wide">
-  <header class="page-head rise">
-    <p class="eyebrow">Class Atlas</p>
-    <h1>类作用</h1>
-    <p class="lede">9,884 个类型按 177 种角色归类。角色判定以注册表反查为优先，其次为包路径与命名。选中一行可查看源码位置、继承关系及实现的游戏对象。</p>
-  </header>
+  <header class="page-head"><p class="kicker">SOURCE / JAVA 26.3</p><h1>源码检索</h1><p class="lede">9,884 个类型 · 58,085 个方法与构造器 · 41,878 个字段与枚举常量</p></header>
 
   <div class="split">
     <aside class="rail" id="roleRail" aria-label="角色筛选"></aside>
@@ -38,7 +18,7 @@
       <div class="toolbar">
         <label class="search" style="box-shadow:none">
           <span class="ico">⌕</span>
-          <input id="q" placeholder="搜索类名 / 包 / 角色 …" autocomplete="off" aria-label="搜索类">
+          <input id="q" placeholder="类名、方法、字段、角色或注册 ID" autocomplete="off" aria-label="搜索类">
           <kbd>/</kbd>
         </label>
         <div class="seg" id="layerSeg">
@@ -48,6 +28,7 @@
           <button data-layer="common">通用</button>
           <button data-layer="data">数据</button>
         </div>
+        <select id="scope" aria-label="检索范围"><option value="">全部符号</option><option value="classes">仅类型</option><option value="methods">方法与构造器</option><option value="fields">字段与常量</option></select>
         <select class="role-select" id="roleSelect" aria-label="按角色筛选"></select>
         <label class="switch"><input type="checkbox" id="onlyReg"><span class="track"></span>只看有注册对象</label>
       </div>
@@ -69,17 +50,13 @@
     <div id="drawerBody"></div>
   </aside>
 </div>
-<footer>
-  <div class="wrap row">
-    <span>mc·atlas · 本地生成于 2026/12/15 12:57:56 · 数据 26.3</span>
-    <span><a href="../README.md">README</a> · <a href="../notes/类作用解析.md">分析笔记</a> · <a href="../index/26.3/browse.html">符号浏览器</a></span>
-  </div>
-</footer>
+<script src="assets/shell.js"></script>
 <script src="assets/data/meta.js"></script>
-<script src="assets/data/roles.js"></script>
+<script src="assets/data/mechanisms.js"></script>
 <script src="assets/data/lang/zh_cn.js"></script>
+<script src="assets/data/roles.js"></script>
+<script src="assets/data/members.js"></script>
 <script src="assets/site.js"></script>
 <script src="assets/classes.js"></script>
-<script src="assets/backdrop.js"></script>
 </body>
 </html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>20 点护甲能挡住多少伤害？ · MC Atlas</title>
+<meta name="description" content="同样承受 9 点攻击，护甲 20 的僵尸剩余 16.58 点生命。把韧性从 0 提到 8，剩余生命增加到 17.39。">
+<link rel="icon" href="../assets/art/mark.svg">
+<link rel="stylesheet" href="../assets/theme.css">
+</head>
+<body data-page="mechanisms" data-base="../">
+<main class="wrap reading">
+  <nav class="crumbs"><a href="../mechanisms.html">机制研究</a> / 实体 / 伤害结算</nav>
+  <div class="reader">
+    <article>
+      <header class="chapter-hero" style="--picture:url(../assets/art/armor.webp)">
+        <div class="kicker">JAVA 26.3 &nbsp; / &nbsp; 伤害结算</div><h1>20 点护甲能挡住多少伤害？</h1>
+      </header>
+      <p class="intro">同样承受 9 点攻击，护甲 20 的僵尸剩余 16.58 点生命。把韧性从 0 提到 8，剩余生命增加到 17.39。</p>
+      <section class="observations"><h2>服务器读数</h2>
+        <div class="table-wrap"><table><thead><tr><th>伤害类型</th><th>护甲</th><th>韧性</th><th>剩余生命</th></tr></thead>
+        <tbody><tr><td>mob_attack</td><td>0</td><td>0</td><td>11.00</td></tr><tr><td>mob_attack</td><td>20</td><td>0</td><td>16.58</td></tr><tr><td>mob_attack</td><td>20</td><td>8</td><td>17.39</td></tr><tr><td>fall</td><td>20</td><td>8</td><td>11.00</td></tr></tbody></table></div>
+        <div class="links"><a href="../tests.html#record-armor">实验命令与读数 →</a>
+        <a href="../tests.html#armor">调整参数 →</a>
+        <a href="../objects.html?kind=entities&amp;id=minecraft:zombie">zombie ↗</a></div>
+      </section>
+      <h2>源码追踪</h2>
+      <section class="trace" id="s0"><h3>确定伤害是否经过护甲</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.entity.LivingEntity&amp;line=1908">LivingEntity.getDamageAfterArmorAbsorb <span>L1908 ↗</span></a>
+        <p>先查伤害类型是否绕过护甲。用 fall 作为负对照，保持护甲与韧性不变，9 点摔落仍然扣除 9 点生命。</p></section>
+      <section class="trace" id="s1"><h3>计算本击有效护甲</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.damagesource.CombatRules&amp;line=16">CombatRules.getDamageAfterAbsorb <span>L16 ↗</span></a>
+        <p>记护甲为 A、韧性为 T、输入伤害为 D。先算 F = 2 + T / 4，再把 A − D / F 限制到 [0.2A, 20]。在未触及上下限时，打击越重，有效护甲越低。</p></section>
+      <section class="trace" id="s2"><h3>换算生命损失</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.entity.LivingEntity&amp;line=1960">LivingEntity.actuallyHurt <span>L1960 ↗</span></a>
+        <p>无武器附魔修正时，伤害乘以 1 − 有效护甲 / 25。A=20、T=0、D=9 时，有效护甲 15.5，扣血 3.42。若 T=8，分母升到 4，有效护甲变为 17.75，扣血 2.61。</p></section>
+      <section class="trace" id="s3"><h3>隔离其他修正</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.entity.LivingEntity&amp;line=1917">LivingEntity.getDamageAfterMagicAbsorb <span>L1917 ↗</span></a>
+        <p>抗性与保护类修正另有处理。测试用四只独立目标，每只只受一次命令伤害，避免把短时间内的受伤保护误认为护甲收益。</p></section>
+      <section class="verify" id="verify"><h2>对照与复现</h2><p>把伤害提升到 32，保持护甲 20、韧性 0，有效护甲刚好降到下限 4。继续提高伤害时护甲减伤比例停在 16%。试算大伤害时看承伤值，生命归零会掩盖数值差异。</p></section>
+
+      <a class="next" href="explosion.html">下一篇 &nbsp; 爆炸为什么会留下不规则的坑？ →</a>
+    </article>
+    <aside class="outline"><strong>本篇目录</strong>
+      <a href="#s0">01　确定伤害是否经过护甲</a><a href="#s1">02　计算本击有效护甲</a><a href="#s2">03　换算生命损失</a><a href="#s3">04　隔离其他修正</a>
+      <a href="#verify">对照与复现</a>
+      <strong>同类研究</strong>
+      <a href="../mechanisms/entity-motion.html">碰撞裁剪</a><a href="../mechanisms/explosion.html">爆炸传播</a>
+      <a href="../mechanisms.html">全部机制 →</a>
+    </aside>
+  </div>
+</main>
+<script src="../assets/shell.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

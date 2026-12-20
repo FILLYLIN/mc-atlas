@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>三向道岔通电后，矿车会往哪拐？ · MC Atlas</title>
+<meta name="description" content="在北、南、东三条支路之间，从东侧进入道岔的矿车，断电时向南转，通电时向北转。服务器可以直接读出轨道的朝向。">
+<link rel="icon" href="../assets/art/mark.svg">
+<link rel="stylesheet" href="../assets/theme.css">
+</head>
+<body data-page="mechanisms" data-base="../">
+<main class="wrap reading">
+  <nav class="crumbs"><a href="../mechanisms.html">机制研究</a> / 红石 / 铁轨转向</nav>
+  <div class="reader">
+    <article>
+      <header class="chapter-hero" style="--picture:url(../assets/art/rail.webp)">
+        <div class="kicker">JAVA 26.3 &nbsp; / &nbsp; 铁轨转向</div><h1>三向道岔通电后，矿车会往哪拐？</h1>
+      </header>
+      <p class="intro">在北、南、东三条支路之间，从东侧进入道岔的矿车，断电时向南转，通电时向北转。服务器可以直接读出轨道的朝向。</p>
+      <section class="observations"><h2>服务器读数</h2>
+        <div class="table-wrap"><table><thead><tr><th>西侧拉杆</th><th>中心轨 shape</th><th>从东进入的预测</th></tr></thead>
+        <tbody><tr><td>初始无电</td><td>south_east</td><td>转向南</td></tr><tr><td>通电</td><td>north_east</td><td>转向北</td></tr><tr><td>断电</td><td>south_east</td><td>转向南</td></tr></tbody></table></div>
+        <div class="links"><a href="../tests.html#record-rail">实验命令与读数 →</a>
+
+        <a href="../objects.html?kind=blocks&amp;id=minecraft:rail">rail ↗</a></div>
+      </section>
+      <h2>源码追踪</h2>
+      <section class="trace" id="s0"><h3>先数潜在连接</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.block.RailBlock&amp;line=21">RailBlock.updateState <span>L21 ↗</span></a>
+        <p>普通铁轨收到更新后，会判断更新来源的默认状态能否提供信号，同时检查潜在连接数量是否恰好为 3。这里研究的是信号触发的道岔切换，放轨和拆轨还会触发其他更新。</p></section>
+      <section class="trace" id="s1"><h3>区分邻轨和可用连接</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.block.RailState&amp;line=127">RailState.countPotentialConnections <span>L127 ↗</span></a>
+        <p>潜在连接按四个水平方向计数。决定形状时还要判断邻轨能否接受连接。相邻位置有轨道并不一定能换向，已有的连接和坡度都可能影响结果。</p></section>
+      <section class="trace" id="s2"><h3>比较两个方向的写入次序</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.block.RailState&amp;line=218">RailState.place <span>L218 ↗</span></a>
+        <p>实验保留北、南、东三个可接方向。南向东和北向东两个转弯条件都能成立。通电分支先写 SOUTH_EAST，再写 NORTH_EAST。断电分支顺序相反，最后一次赋值决定结果。</p></section>
+      <section class="verify" id="verify"><h2>对照与复现</h2><p>测试在冻结世界里摆放四段普通铁轨，实测对象是道岔形状。矿车行进方向按形状推断。把南侧支路拆掉，只剩北、东两个邻居，再切换拉杆，可以隔离“三个潜在连接”这一条件。</p></section>
+      <h2>延伸阅读</h2><div class="references"><a href="https://www.techmc.wiki/zh/articles/instant-components/rails" target="_blank" rel="noopener">GTMC · 铁轨 ↗</a></div>
+      <a class="next" href="water.html">下一篇 &nbsp; 水为什么只能流七格？ →</a>
+    </article>
+    <aside class="outline"><strong>本篇目录</strong>
+      <a href="#s0">01　先数潜在连接</a><a href="#s1">02　区分邻轨和可用连接</a><a href="#s2">03　比较两个方向的写入次序</a>
+      <a href="#verify">对照与复现</a>
+      <strong>同类研究</strong>
+      <a href="../mechanisms/block-update.html">方块更新</a><a href="../mechanisms/scheduled-tick.html">计划刻</a><a href="../mechanisms/micro-timing.html">刻内时序</a><a href="../mechanisms/piston.html">活塞运动</a><a href="../mechanisms/instant-components.html">瞬时元件</a><a href="../mechanisms/tnt.html">TNT 复制</a>
+      <a href="../mechanisms.html">全部机制 →</a>
+    </aside>
+  </div>
+</main>
+<script src="../assets/shell.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

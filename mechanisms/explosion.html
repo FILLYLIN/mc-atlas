@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>爆炸为什么会留下不规则的坑？ · MC Atlas</title>
+<meta name="description" content="爆炸从立方体外壳取 1,352 个方向。每条射线独立抽取初始强度，沿途遇到方块和流体就损耗能量。">
+<link rel="icon" href="../assets/art/mark.svg">
+<link rel="stylesheet" href="../assets/theme.css">
+</head>
+<body data-page="mechanisms" data-base="../">
+<main class="wrap reading">
+  <nav class="crumbs"><a href="../mechanisms.html">机制研究</a> / 实体 / 爆炸传播</nav>
+  <div class="reader">
+    <article>
+      <header class="chapter-hero" style="--picture:url(../assets/art/creeper.webp)">
+        <div class="kicker">JAVA 26.3 &nbsp; / &nbsp; 爆炸传播</div><h1>爆炸为什么会留下不规则的坑？</h1>
+      </header>
+      <p class="intro">爆炸从立方体外壳取 1,352 个方向。每条射线独立抽取初始强度，沿途遇到方块和流体就损耗能量。</p>
+      <section class="observations"><h2>注册表抗爆值与射线损耗推导</h2>
+        <div class="table-wrap"><table><thead><tr><th>默认方块</th><th>抗爆值</th><th>首次接触损耗</th></tr></thead>
+        <tbody><tr><td>泥土</td><td>0.5</td><td>0.24</td></tr><tr><td>石头</td><td>6</td><td>1.89</td></tr><tr><td>黑曜石</td><td>1,200</td><td>360.09</td></tr></tbody></table></div>
+        <div class="links"><a href="../tests.html#record-legacy">查看原始日志 →</a>
+        <a href="../tests.html#blast">调整参数 →</a>
+        <a href="../objects.html?kind=blocks&amp;id=minecraft:obsidian">obsidian ↗</a></div>
+      </section>
+      <h2>源码追踪</h2>
+      <section class="trace" id="s0"><h3>在立方体外壳取样</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.ServerExplosion&amp;line=121">ServerExplosion.calculateExplodedPositions <span>L121 ↗</span></a>
+        <p>每轴 16 个采样点，只保留最外层。16³ − 14³ = 1,352。每条方向向量归一化，初始强度为爆炸半径参数 R 乘以 [0.7, 1.3) 的随机数。半径参数为 3 时，初始强度在 2.1 到 3.9 之间。</p></section>
+      <section class="trace" id="s1"><h3>每 0.3 格重新取阻力</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.ExplosionDamageCalculator&amp;line=11">ExplosionDamageCalculator.getBlockExplosionResistance <span>L11 ↗</span></a>
+        <p>默认算法取方块和流体抗爆值的较大者。遇到有阻力的采样点时，先扣 (抗爆值 + 0.3) × 0.3，若仍为正且允许炸毁，就把位置加入集合。前进后再扣约 0.225。同一格可能被连续采样。</p></section>
+      <section class="trace" id="s2"><h3>把破坏和伤害分开</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.ServerExplosion&amp;line=77">ServerExplosion.getSeenPercent <span>L77 ↗</span></a>
+        <p>破坏方块用射线能量。实体伤害另行考虑距离和暴露程度，通过包围盒多点采样检查遮挡。一格方块幸存无法直接推出它背后的实体免伤。</p></section>
+      <section class="verify" id="verify"><h2>对照与复现</h2><p>原服务器记录中，一次半径参数为 3 的苦力怕爆炸后黑曜石保留、泥土消失。要估计边缘破坏概率，需要固定爆心和材料、恢复场地并重复采样。单次记录只证明该次结果。</p></section>
+      <h2>延伸阅读</h2><div class="references"><a href="https://www.techmc.wiki/zh/articles/entity-motion-intro/entity-external-forces" target="_blank" rel="noopener">GTMC · 外界因素对运动的影响 ↗</a></div>
+      <a class="next" href="tnt.html">下一篇 &nbsp; 点燃 TNT 后，方块还在吗？ →</a>
+    </article>
+    <aside class="outline"><strong>本篇目录</strong>
+      <a href="#s0">01　在立方体外壳取样</a><a href="#s1">02　每 0.3 格重新取阻力</a><a href="#s2">03　把破坏和伤害分开</a>
+      <a href="#verify">对照与复现</a>
+      <strong>同类研究</strong>
+      <a href="../mechanisms/entity-motion.html">碰撞裁剪</a><a href="../mechanisms/armor.html">伤害结算</a>
+      <a href="../mechanisms.html">全部机制 →</a>
+    </aside>
+  </div>
+</main>
+<script src="../assets/shell.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

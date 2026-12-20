@@ -1,66 +1,56 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TNT 复制 · 机制 · mc·atlas</title>
-<meta name="description" content="Minecraft 26.3 机制章节：TNT 复制">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>点燃 TNT 后，方块还在吗？ · MC Atlas</title>
+<meta name="description" content="普通红石点燃会生成一个实体并移除方块。复制假说还需要证明活塞已经保存 TNT 状态，且能在点燃之后恢复它。">
+<link rel="icon" href="../assets/art/mark.svg">
 <link rel="stylesheet" href="../assets/theme.css">
 </head>
-<body data-page="mechanisms">
-<header class="topbar">
-  <a class="brand" href="../index.html"><span class="brand-mark">◆</span><span>mc·atlas<small>Minecraft 26.3</small></span></a>
-  <nav class="nav">
-    <a data-page="home" href="../index.html">首页</a>
-    <a data-page="classes" href="../classes.html">类作用</a>
-    <a data-page="mechanisms" href="../mechanisms.html">机制</a>
-    <a data-page="objects" href="../objects.html">注册对象</a>
-    <a data-page="tests" href="../tests.html">游戏实验</a>
-    <a data-page="method" href="../method.html">方法</a>
-  </nav>
-  <div class="top-actions">
-    <button class="icon-btn" id="themeBtn" aria-label="切换主题">◐</button>
+<body data-page="mechanisms" data-base="../">
+<main class="wrap reading">
+  <nav class="crumbs"><a href="../mechanisms.html">机制研究</a> / 红石 / TNT 复制</nav>
+  <div class="reader">
+    <article>
+      <header class="chapter-hero" style="--picture:url(../assets/art/tnt.webp)">
+        <div class="kicker">JAVA 26.3 &nbsp; / &nbsp; TNT 复制</div><h1>点燃 TNT 后，方块还在吗？</h1>
+      </header>
+      <p class="intro">普通红石点燃会生成一个实体并移除方块。复制假说还需要证明活塞已经保存 TNT 状态，且能在点燃之后恢复它。</p>
+      <section class="observations"><h2>服务器读数与待验证条件</h2>
+        <div class="table-wrap"><table><thead><tr><th>测试</th><th>源格</th><th>新增实体</th><th>目标 TNT</th></tr></thead>
+        <tbody><tr><td>普通点燃 · 已测</td><td>空气</td><td>1</td><td>无搬运</td></tr><tr><td>成功复制的判据</td><td>原 TNT 移走</td><td>1</td><td>仍有 1 块</td></tr></tbody></table></div>
+        <div class="links"><a href="../tests.html#record-tnt">实验命令与读数 →</a>
+
+        <a href="../objects.html?kind=blocks&amp;id=minecraft:tnt">tnt ↗</a></div>
+      </section>
+      <h2>源码追踪</h2>
+      <section class="trace" id="s0"><h3>普通点燃是对照组</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.block.TntBlock&amp;line=52">TntBlock.neighborChanged <span>L52 ↗</span></a>
+        <p>TNT 读到电源后请求点燃。只有 prime 返回成功，调用者才会移除原方块。冻结世界后放置红石块，可将点燃和后续倒计时分开观察。</p></section>
+      <section class="trace" id="s1"><h3>生成实体与移除方块是两步</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.block.TntBlock&amp;line=83">TntBlock.prime <span>L83 ↗</span></a>
+        <p>服务端检查 TNT 爆炸规则等条件后创建 PrimedTnt。若规则禁止，无法沿这条路径生成实体。仅用检测实体的命令，无法证明有方块被复制。</p></section>
+      <section class="trace" id="s2"><h3>寻找状态快照的时间窗口</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.block.piston.PistonBaseBlock&amp;line=257">PistonBaseBlock.moveBlocks <span>L257 ↗</span></a>
+        <p>结构解析后，活塞逐格保存 toPushShapes。稍后会再次读取世界当前状态用于更新记录，但传给移动方块实体的仍是先前保存的状态。需要证明点燃确实发生在保存之后、原位置被覆盖之前。</p></section>
+      <section class="trace" id="s3"><h3>排除目标格再次点燃</h3>
+        <a class="symbol" href="../classes.html?class=net.minecraft.world.level.block.piston.PistonMovingBlockEntity&amp;line=291">PistonMovingBlockEntity.tick <span>L291 ↗</span></a>
+        <p>最终落块还要经过邻接形状修正和邻居通知。即便保存了 TNT，目标格有电也可能再次点燃。要分别追踪实体数、源格和目标格，直到移动占位消失。</p></section>
+      <section class="verify" id="verify"><h2>验证边界</h2><p>复制装置尚未实测。复核时从无 TNT 实体的空场开始，记录初始方块总数、每次步进中的移动状态和最终总数。必须同时满足实体增加、未点燃的方块总数未减少。同一个游戏刻内发生两个动作不足以证明复制。</p></section>
+      <h2>延伸阅读</h2><div class="references"><a href="https://www.techmc.wiki/zh/articles/micro-timing/pistons" target="_blank" rel="noopener">GTMC · 活塞：方块事件与方块实体 ↗</a><a href="https://www.techmc.wiki/zh/articles/entity-motion-intro/entity-specific-analysis" target="_blank" rel="noopener">GTMC · 几类具体实体运动分析 ↗</a></div>
+      <a class="next" href="rail.html">下一篇 &nbsp; 三向道岔通电后，矿车会往哪拐？ →</a>
+    </article>
+    <aside class="outline"><strong>本篇目录</strong>
+      <a href="#s0">01　普通点燃是对照组</a><a href="#s1">02　生成实体与移除方块是两步</a><a href="#s2">03　寻找状态快照的时间窗口</a><a href="#s3">04　排除目标格再次点燃</a>
+      <a href="#verify">对照与复现</a>
+      <strong>同类研究</strong>
+      <a href="../mechanisms/block-update.html">方块更新</a><a href="../mechanisms/scheduled-tick.html">计划刻</a><a href="../mechanisms/micro-timing.html">刻内时序</a><a href="../mechanisms/piston.html">活塞运动</a><a href="../mechanisms/instant-components.html">瞬时元件</a><a href="../mechanisms/rail.html">铁轨转向</a>
+      <a href="../mechanisms.html">全部机制 →</a>
+    </aside>
   </div>
-</header>
-<canvas id="atlas-backdrop" aria-hidden="true"></canvas>
-<main class="wrap">
-  <nav class="crumbs"><a href="../mechanisms.html">机制</a><span>/</span><b>TNT 复制</b></nav>
-  <header class="page-head rise">
-    <p class="eyebrow">机制章节 · 附</p>
-    <h1>TNT 复制</h1>
-  </header>
-  
-  <section class="section"><div class="card">
-    <p class="eyebrow">问题</p>
-    <h2 class="ch-q">一个 TNT 方块，为什么会同时变成实体和方块？</h2>
-    <p class="ch-sum">按源码看，复制成立的条件是"点燃"和"搬块"落在同一个游戏刻里，而且点燃要由活塞动作本身引起。</p>
-  </div></section>
-  <section class="section"><div class="card">
-    <p class="eyebrow">过程</p>
-    <ol class="ch-chain">
-      <li><b>点燃判定</b><span><code>TntBlock</code> 只在 <code>onPlace</code> 或 <code>neighborChanged</code> 里检查 <code>level.hasNeighborSignal(pos)</code>，成立就调 <code>prime()</code>，由调用方清空这一格。</span></li>
-      <li><b>生成实体</b><span><code>prime()</code> 只在方块中心创建一个 <code>PrimedTnt</code>，返回 true；它自己不碰方块状态。</span></li>
-      <li><b>活塞记账</b><span>活塞扩展时先用 <code>PistonStructureResolver</code> 收集要搬的方块，把状态存进 <code>PistonMovingBlockEntity</code>，原位置先置空。</span></li>
-      <li><b>两刻后落块</b><span>两个游戏刻之后才把方块放到目标格——用的正是当初记下的那份状态。</span></li>
-    </ol>
-  </div></section>
-  <section class="section"><div class="card">
-    <p class="eyebrow">结论</p>
-    <p>活塞先记下"这格有 TNT"，紧接着这格的 TNT 被点燃、位置被清空；实体已经生成，活塞却仍按清单在目标格放回一块 TNT。两个动作的记账时间点错开，就得到"一个实体 + 一块方块"。</p>
-    <p>这个解释与社区长期结论一致，但没有在本机实测，只是把源码读到这里。Paper 的 MC-188840 补丁让活塞从世界里重读状态代替缓存，可视为反证：原版确实按缓存清单落块。</p>
-    <p class="hint">本章只描述这一条路径，不声称覆盖所有复制机设计。</p>
-  </div></section>
-  <section class="section"><div class="card">
-    <p class="eyebrow">待验证</p>
-    <p>装置、要记的三个数与判据写在<a href="../tests.html#tnt-test">游戏实验</a>页；那一节标注为尚未执行。</p>
-  </div></section>
 </main>
-<footer>
-  <div class="wrap row">
-    <span>mc·atlas · 本地生成于 2026/12/15 12:57:56 · 数据 26.3</span>
-    <span><a href="../../README.md">README</a> · <a href="../../notes/类作用解析.md">分析笔记</a> · <a href="../../index/26.3/browse.html">符号浏览器</a></span>
-  </div>
-</footer>
-<script src="../assets/backdrop.js"></script>
+<script src="../assets/shell.js"></script>
+<script src="../assets/site.js"></script>
 </body>
 </html>
